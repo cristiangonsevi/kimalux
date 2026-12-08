@@ -306,6 +306,8 @@ html, body {
   object-fit: contain;
   border-radius: 4px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  transform-origin: center center;
+  will-change: transform;
 }
 
 .stage-toolbar {

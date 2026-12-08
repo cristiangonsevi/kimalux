@@ -539,6 +539,80 @@
   window.addEventListener('pointerup', () => {
     isDraggingCompare = false;
     isPainting = false;
+    if (isPanning) {
+      isPanning = false;
+      applyCanvasTransform();
+    }
+  });
+
+  // Zoom & Pan on Preview Canvas
+  const MIN_ZOOM = 1;
+  const MAX_ZOOM = 8;
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let isPanning = false;
+  let panStartX = 0;
+  let panStartY = 0;
+  let panOriginX = 0;
+  let panOriginY = 0;
+
+  function applyCanvasTransform() {
+    if (zoom <= MIN_ZOOM) {
+      zoom = MIN_ZOOM;
+      panX = 0;
+      panY = 0;
+    }
+    canvas.style.transform =
+      zoom === 1 && panX === 0 && panY === 0
+        ? ''
+        : `translate(${panX}px, ${panY}px) scale(${zoom})`;
+
+    if (!brushMode) {
+      canvas.style.cursor = zoom > 1 ? (isPanning ? 'grabbing' : 'grab') : 'default';
+    }
+    if (compareMode) {
+      updateCompareDividerPosition();
+    }
+  }
+
+  function resetZoom() {
+    zoom = MIN_ZOOM;
+    panX = 0;
+    panY = 0;
+    isPanning = false;
+    applyCanvasTransform();
+  }
+
+  canvasWrapper.addEventListener(
+    'wheel',
+    (e) => {
+      if (!batchItems.length) return;
+      e.preventDefault();
+
+      const direction = -Math.sign(e.deltaY);
+      if (direction === 0) return;
+
+      const factor = direction > 0 ? 1.15 : 1 / 1.15;
+      const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+      if (nextZoom === zoom) return;
+
+      const wrapRect = canvasWrapper.getBoundingClientRect();
+      const cursorX = e.clientX - (wrapRect.left + wrapRect.width / 2);
+      const cursorY = e.clientY - (wrapRect.top + wrapRect.height / 2);
+      const scaleRatio = nextZoom / zoom;
+
+      panX = cursorX - (cursorX - panX) * scaleRatio;
+      panY = cursorY - (cursorY - panY) * scaleRatio;
+      zoom = nextZoom;
+
+      applyCanvasTransform();
+    },
+    { passive: false }
+  );
+
+  canvasWrapper.addEventListener('dblclick', () => {
+    if (zoom > 1) resetZoom();
   });
 
   // Selective Lighten Brush
@@ -547,7 +621,7 @@
     brushBtn.classList.toggle('btn-active', brushMode);
     brushSizeControl.classList.toggle('hidden', !brushMode);
     brushStrengthControl.classList.toggle('hidden', !brushMode);
-    canvas.style.cursor = brushMode ? 'none' : 'default';
+    canvas.style.cursor = brushMode ? 'none' : zoom > 1 ? 'grab' : 'default';
     if (!brushMode) brushCursor.classList.add('hidden');
     if (brushMode && compareMode) {
       compareMode = false;
@@ -582,16 +656,34 @@
   });
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (!brushMode) return;
-    isPainting = true;
-    updateBrushCursor(e);
-    addBrushStroke(e);
+    if (brushMode) {
+      isPainting = true;
+      updateBrushCursor(e);
+      addBrushStroke(e);
+      return;
+    }
+    if (zoom > 1 && e.button === 0) {
+      isPanning = true;
+      panStartX = e.clientX;
+      panStartY = e.clientY;
+      panOriginX = panX;
+      panOriginY = panY;
+      canvas.setPointerCapture(e.pointerId);
+      applyCanvasTransform();
+    }
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!brushMode) return;
-    updateBrushCursor(e);
-    if (isPainting) addBrushStroke(e);
+    if (brushMode) {
+      updateBrushCursor(e);
+      if (isPainting) addBrushStroke(e);
+      return;
+    }
+    if (isPanning) {
+      panX = panOriginX + (e.clientX - panStartX);
+      panY = panOriginY + (e.clientY - panStartY);
+      applyCanvasTransform();
+    }
   });
 
   canvas.addEventListener('pointerleave', () => {
