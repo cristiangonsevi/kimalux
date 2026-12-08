@@ -1,0 +1,9 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EditorTool from '../../components/EditorTool.astro';
+import { es } from '../../i18n/es';
+---
+
+<BaseLayout title={es.seo.appTitle} description={es.seo.appDesc} lang="es" alternatePath="/app">
+  <EditorTool t={es} homeHref="/es/" />
+</BaseLayout>

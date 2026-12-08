@@ -1,5 +1,5 @@
 (() => {
-  const PRESETS_KEY = 'ondasello_presets_v1';
+  const PRESETS_KEY = 'kimalux_presets_v1';
   const DEFAULT_STATE = {
     mode: 'tile',
     text: 'SOLO PARA VERIFICACIÓN',
@@ -426,7 +426,7 @@
     targetCtx.font = `500 ${fontSizePx}px 'IBM Plex Mono', monospace`;
     targetCtx.textBaseline = 'middle';
     targetCtx.textAlign = 'left';
-    targetCtx.fillText('Hecho con OndaSello · v1.0', Math.round(14 * baseScale), imgH + footerH / 2);
+    targetCtx.fillText('Hecho con KimaLux · v1.0', Math.round(14 * baseScale), imgH + footerH / 2);
     targetCtx.textAlign = 'right';
     targetCtx.fillText(resolveText(''), w - Math.round(14 * baseScale), imgH + footerH / 2);
     targetCtx.restore();
@@ -941,7 +941,7 @@
     if (batchItems.length === 1) {
       const item = batchItems[0];
       const blob = await renderItemToBlob(item.img, mime);
-      triggerDownload(blob, `${item.name}-ondasello.${ext}`);
+      triggerDownload(blob, `${item.name}-kimalux.${ext}`);
       return;
     }
 
@@ -952,10 +952,10 @@
       for (const item of batchItems) {
         const blob = await renderItemToBlob(item.img, mime);
         const bytes = new Uint8Array(await blob.arrayBuffer());
-        entries.push({ name: `${item.name}-ondasello.${ext}`, data: bytes });
+        entries.push({ name: `${item.name}-kimalux.${ext}`, data: bytes });
       }
       const zipBlob = buildZipBlob(entries);
-      triggerDownload(zipBlob, 'ondasello-lote.zip');
+      triggerDownload(zipBlob, 'kimalux-lote.zip');
     } finally {
       downloadBtn.disabled = false;
       downloadBtnText.textContent = `Descargar ZIP (${batchItems.length})`;
@@ -1054,7 +1054,7 @@
   }
 
   // Interactive Onboarding Tour
-  const TOUR_KEY = 'ondasello_tour_done_v1';
+  const TOUR_KEY = 'kimalux_tour_done_v1';
   const tourBtn = document.getElementById('tourBtn');
   const tourOverlay = document.getElementById('tourOverlay');
   const tourSpotlight = document.getElementById('tourSpotlight');

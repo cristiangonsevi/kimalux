@@ -1,0 +1,32 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  lang: 'en' | 'es';
+  alternatePath: string;
+}
+
+const { title, description, lang, alternatePath } = Astro.props;
+const altLang = lang === 'en' ? 'es' : 'en';
+---
+
+<!DOCTYPE html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="alternate" hreflang={altLang} href={alternatePath} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

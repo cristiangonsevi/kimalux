@@ -1,6 +1,6 @@
-# Especificación de Nuevas Funcionalidades — OndaSello
+# Especificación de Nuevas Funcionalidades — KimaLux
 
-Este documento define las próximas mejoras para **OndaSello**, manteniendo su arquitectura **100% local en el navegador** (sin servidores ni subidas a la nube).
+Este documento define las próximas mejoras para **KimaLux**, manteniendo su arquitectura **100% local en el navegador** (sin servidores ni subidas a la nube).
 
 ---
 
@@ -22,10 +22,10 @@ Este documento define las próximas mejoras para **OndaSello**, manteniendo su a
   - Botón rápido o chip para insertar `{FECHA}` en el texto actual.
 
 ### Pie de página con marca y versión
-- **Objetivo**: Añadir opcionalmente una franja discreta en la parte inferior de la imagen exportada (estilo *"Hecho con OndaSello · v1.0"*).
+- **Objetivo**: Añadir opcionalmente una franja discreta en la parte inferior de la imagen exportada (estilo *"Hecho con KimaLux · v1.0"*).
 - **Comportamiento**:
   - Toggle **"Incluir pie de página"** en el panel de exportación/geometría.
-  - Texto configurable o predeterminado: `Hecho con OndaSello · v1.0` junto con el texto de la marca o fecha.
+  - Texto configurable o predeterminado: `Hecho con KimaLux · v1.0` junto con el texto de la marca o fecha.
   - Escalado proporcional al tamaño real de la imagen para mantener legibilidad.
 
 ---
@@ -59,5 +59,5 @@ Este documento define las próximas mejoras para **OndaSello**, manteniendo su a
 - **Objetivo**: Reutilizar configuraciones frecuentes sin tener que ajustar todos los sliders cada vez.
 - **Comportamiento**:
   - Sección **"Mis Presets"** para guardar la configuración actual con un nombre (ej. *"INE / Pasaporte"*, *"Contrato"*, *"Foto producto"*).
-  - Almacenamiento persistente en `localStorage` bajo una clave dedicada (ej. `ondasello_presets_v1`).
+  - Almacenamiento persistente en `localStorage` bajo una clave dedicada (ej. `kimalux_presets_v1`).
   - Acciones: **Cargar preset**, **Sobrescribir** y **Eliminar**.

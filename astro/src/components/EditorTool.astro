@@ -1,0 +1,250 @@
+---
+import type { Translations } from '../i18n/en';
+
+interface Props {
+  t: Translations;
+  homeHref: string;
+}
+
+const { t, homeHref } = Astro.props;
+const s = t.app.sections;
+---
+
+<div class="app-shell">
+  <header class="topbar">
+    <a href={homeHref} class="brand" style="text-decoration:none;color:inherit;">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="5"/>
+          <path d="M6.5 14.5c1.5-2 3-2 4.5 0s3 2 4.5 0 2-1.5 2-1.5"/>
+          <path d="M15.5 7.5v3M14 9h3"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">{t.app.brandName}</span>
+        <span class="brand-tag">{t.app.brandTag}</span>
+      </div>
+    </a>
+
+    <div class="privacy-pill" title={t.app.privacyPill}>
+      <span class="pulse-dot"></span>
+      <span>{t.app.privacyPill}</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="tourBtn" class="btn btn-ghost btn-sm">{t.app.tourBtn}</button>
+      <div class="export-group">
+        <select id="exportFormat" aria-label="Format" class="select-compact">
+          <option value="image/png">PNG</option>
+          <option value="image/jpeg">JPEG</option>
+          <option value="image/webp">WebP</option>
+        </select>
+        <button id="downloadBtn" class="btn btn-primary" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span id="downloadBtnText">{t.app.downloadBtn}</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-area" aria-label="Preview">
+      <div id="dropzone" class="dropzone" tabindex="0">
+        <input type="file" id="fileInput" accept="image/png, image/jpeg, image/webp" multiple hidden />
+        <div class="dropzone-content">
+          <div class="drop-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <path d="m21 15-5-5L5 21"/>
+            </svg>
+          </div>
+          <h2>{t.app.dropTitle}</h2>
+          <p>{t.app.dropSubtitle}</p>
+          <div class="dropzone-actions">
+            <button type="button" id="browseBtn" class="btn btn-secondary">{t.app.browseBtn}</button>
+            <button type="button" id="sampleBtn" class="btn btn-ghost">{t.app.sampleBtn}</button>
+          </div>
+          <span class="dropzone-hint">{t.app.dropHint}</span>
+        </div>
+      </div>
+
+      <div id="previewContainer" class="preview-container hidden">
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="previewCanvas"></canvas>
+          <div id="brushCursor" class="brush-cursor hidden" aria-hidden="true"></div>
+          <div id="compareDivider" class="compare-divider hidden">
+            <div class="compare-handle">⇄</div>
+          </div>
+        </div>
+        <div id="batchStrip" class="batch-strip hidden"></div>
+        <div class="stage-toolbar">
+          <div class="image-meta">
+            <span id="imageMeta">0 × 0 px</span>
+            <span class="exif-badge">{t.app.exifBadge}</span>
+          </div>
+          <div class="stage-toolbar-actions">
+            <button type="button" id="compareBtn" class="btn btn-ghost btn-sm">{t.app.compareBtn}</button>
+            <button type="button" id="brushBtn" class="btn btn-ghost btn-sm">{t.app.brushBtn}</button>
+            <button type="button" id="clearBrushBtn" class="btn btn-ghost btn-sm hidden">{t.app.clearBrushBtn}</button>
+            <button type="button" id="changeImageBtn" class="btn btn-secondary btn-sm">{t.app.changeImageBtn}</button>
+            <button type="button" id="resetBtn" class="btn btn-ghost btn-sm">{t.app.resetBtn}</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="controls-panel" aria-label="Controls">
+      <div class="panel-scroll">
+        <div class="control-section">
+          <div class="section-header"><h3>{s.mode}</h3></div>
+          <div class="segmented-control" role="radiogroup">
+            <button type="button" class="seg-btn active" data-mode="tile">{s.modeTile}</button>
+            <button type="button" class="seg-btn" data-mode="single">{s.modeSingle}</button>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header"><h3>{s.text}</h3></div>
+          <div class="input-group">
+            <input type="text" id="watermarkText" class="text-input" value={s.defaultText} placeholder={s.textPlaceholder} maxlength="80" />
+          </div>
+          <div class="quick-presets">
+            {s.chips.map((c) => (
+              <button type="button" class="chip" data-text={c.text}>{c.label}</button>
+            ))}
+            <button type="button" class="chip chip-var" id="insertDateChip">{s.dateChip}</button>
+            <button type="button" class="chip chip-var" id="insertTimeChip">{s.timeChip}</button>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header"><h3>{s.style}</h3></div>
+          <div class="two-col">
+            <div class="field">
+              <label for="fontFamily">{s.fontFamily}</label>
+              <select id="fontFamily" class="select-input">
+                <option value="Outfit, sans-serif">Outfit</option>
+                <option value="'IBM Plex Mono', monospace">IBM Plex Mono</option>
+                <option value="Georgia, serif">Georgia Serif</option>
+                <option value="Impact, sans-serif">Impact</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="textColor">{s.color}</label>
+              <div class="color-row">
+                <input type="color" id="textColor" value="#ffffff" class="color-picker" />
+                <div class="color-swatches">
+                  <button type="button" class="swatch active" data-color="#ffffff" style="background:#ffffff"></button>
+                  <button type="button" class="swatch" data-color="#000000" style="background:#000000"></button>
+                  <button type="button" class="swatch" data-color="#ef4444" style="background:#ef4444"></button>
+                  <button type="button" class="swatch" data-color="#3b82f6" style="background:#3b82f6"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="slider-field">
+            <div class="slider-label"><span>{s.size}</span><span class="mono-val" id="fontSizeVal">28 px</span></div>
+            <input type="range" id="fontSize" min="12" max="140" value="28" />
+          </div>
+          <div class="slider-field">
+            <div class="slider-label"><span>{s.opacity}</span><span class="mono-val" id="opacityVal">60%</span></div>
+            <input type="range" id="opacity" min="5" max="100" value="60" />
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header"><h3>{s.geometry}</h3></div>
+          <div class="slider-field">
+            <div class="slider-label"><span>{s.rotation}</span><span class="mono-val" id="rotationVal">-17°</span></div>
+            <input type="range" id="rotation" min="-180" max="180" value="-17" />
+          </div>
+          <div class="slider-field" id="spacingControl">
+            <div class="slider-label"><span>{s.spacing}</span><span class="mono-val" id="spacingVal">30 px</span></div>
+            <input type="range" id="spacing" min="0" max="300" value="30" />
+          </div>
+          <div class="slider-field" id="waveControl">
+            <div class="slider-label"><span>{s.wave}</span><span class="mono-val" id="waveVal">60 px</span></div>
+            <input type="range" id="waveAmplitude" min="0" max="80" value="60" />
+          </div>
+          <div class="position-control hidden" id="positionControl">
+            <label>{s.position}</label>
+            <div class="pos-grid" role="group">
+              <button type="button" class="pos-btn" data-pos="tl"></button>
+              <button type="button" class="pos-btn" data-pos="tc"></button>
+              <button type="button" class="pos-btn" data-pos="tr"></button>
+              <button type="button" class="pos-btn" data-pos="ml"></button>
+              <button type="button" class="pos-btn active" data-pos="mc"></button>
+              <button type="button" class="pos-btn" data-pos="mr"></button>
+              <button type="button" class="pos-btn" data-pos="bl"></button>
+              <button type="button" class="pos-btn" data-pos="bc"></button>
+              <button type="button" class="pos-btn" data-pos="br"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header"><h3>{s.imageAdjust}</h3></div>
+          <div class="slider-field">
+            <div class="slider-label"><span>{s.grayscale}</span><span class="mono-val" id="grayscaleVal">50%</span></div>
+            <input type="range" id="grayscale" min="0" max="100" value="50" />
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header"><h3>{s.security}</h3></div>
+          <label class="toggle-row" for="antiRemoval">
+            <div class="toggle-info">
+              <span class="toggle-title">{s.antiRemovalTitle}</span>
+              <span class="toggle-desc">{s.antiRemovalDesc}</span>
+            </div>
+            <input type="checkbox" id="antiRemoval" checked />
+          </label>
+          <div class="slider-field hidden" id="brushSizeControl">
+            <div class="slider-label"><span>{s.brushSize}</span><span class="mono-val" id="brushSizeVal">20 px</span></div>
+            <input type="range" id="brushSize" min="20" max="160" value="20" />
+          </div>
+          <div class="slider-field hidden" id="brushStrengthControl">
+            <div class="slider-label"><span>{s.brushStrength}</span><span class="mono-val" id="brushStrengthVal">60%</span></div>
+            <input type="range" id="brushStrength" min="20" max="90" value="60" />
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header"><h3>{s.presets}</h3></div>
+          <div class="preset-save-row">
+            <input type="text" id="presetNameInput" class="text-input" placeholder={s.presetPlaceholder} maxlength="30" />
+            <button type="button" id="savePresetBtn" class="btn btn-secondary btn-sm">{s.savePreset}</button>
+          </div>
+          <div id="presetsList" class="presets-list"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="tourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+  <div id="tourSpotlight" class="tour-spotlight"></div>
+  <div id="tourPopover" class="tour-popover">
+    <div class="tour-header">
+      <span id="tourStepBadge" class="tour-step-badge"></span>
+      <button type="button" id="tourCloseBtn" class="tour-close">&times;</button>
+    </div>
+    <h4 id="tourTitle" class="tour-title"></h4>
+    <p id="tourDesc" class="tour-desc"></p>
+    <div class="tour-progress"><div id="tourProgressBar" class="tour-progress-bar"></div></div>
+    <div class="tour-actions">
+      <button type="button" id="tourSkipBtn" class="btn btn-ghost btn-sm">{t.app.tour.skip}</button>
+      <div class="tour-nav">
+        <button type="button" id="tourPrevBtn" class="btn btn-secondary btn-sm">{t.app.tour.prev}</button>
+        <button type="button" id="tourNextBtn" class="btn btn-primary btn-sm">{t.app.tour.next}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script is:inline src="/app.js"></script>

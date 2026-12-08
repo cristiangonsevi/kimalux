@@ -1,0 +1,9 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LandingPage from '../../components/LandingPage.astro';
+import { es } from '../../i18n/es';
+---
+
+<BaseLayout title={es.seo.landingTitle} description={es.seo.landingDesc} lang="es" alternatePath="/">
+  <LandingPage t={es} appHref="/es/app" />
+</BaseLayout>
