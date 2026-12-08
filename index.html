@@ -216,14 +216,27 @@
               <input type="range" id="waveAmplitude" min="0" max="80" value="24" />
             </div>
 
-            <label class="toggle-row" for="antiRemoval">
-              <div class="toggle-info">
-                <span class="toggle-title">Protección anti-borrado</span>
-                <span class="toggle-desc">Desfase por fila, fusión dual y micro-variación</span>
+            <div class="position-control hidden" id="positionControl">
+              <label>Posición rápida</label>
+              <div class="pos-grid" role="group" aria-label="Posición de marca única">
+                <button type="button" class="pos-btn" data-pos="tl" title="Arriba izquierda"></button>
+                <button type="button" class="pos-btn" data-pos="tc" title="Arriba centro"></button>
+                <button type="button" class="pos-btn" data-pos="tr" title="Arriba derecha"></button>
+                <button type="button" class="pos-btn" data-pos="ml" title="Centro izquierda"></button>
+                <button type="button" class="pos-btn active" data-pos="mc" title="Centro"></button>
+                <button type="button" class="pos-btn" data-pos="mr" title="Centro derecha"></button>
+                <button type="button" class="pos-btn" data-pos="bl" title="Abajo izquierda"></button>
+                <button type="button" class="pos-btn" data-pos="bc" title="Abajo centro"></button>
+                <button type="button" class="pos-btn" data-pos="br" title="Abajo derecha"></button>
               </div>
-              <input type="checkbox" id="antiRemoval" checked />
-            </label>
+            </div>
+          </div>
 
+          <!-- Image Adjustments -->
+          <div class="control-section">
+            <div class="section-header">
+              <h3>Ajustes de imagen</h3>
+            </div>
             <div class="slider-field">
               <div class="slider-label">
                 <span>Blanco y negro</span>
@@ -231,6 +244,20 @@
               </div>
               <input type="range" id="grayscale" min="0" max="100" value="0" />
             </div>
+          </div>
+
+          <!-- Security & Retouch -->
+          <div class="control-section">
+            <div class="section-header">
+              <h3>Seguridad y retoque</h3>
+            </div>
+            <label class="toggle-row" for="antiRemoval">
+              <div class="toggle-info">
+                <span class="toggle-title">Protección anti-borrado</span>
+                <span class="toggle-desc">Desfase por fila, fusión dual y micro-variación</span>
+              </div>
+              <input type="checkbox" id="antiRemoval" checked />
+            </label>
 
             <div class="slider-field hidden" id="brushSizeControl">
               <div class="slider-label">
@@ -246,21 +273,6 @@
                 <span class="mono-val" id="brushStrengthVal">70%</span>
               </div>
               <input type="range" id="brushStrength" min="20" max="90" value="70" />
-            </div>
-
-            <div class="position-control hidden" id="positionControl">
-              <label>Posición rápida</label>
-              <div class="pos-grid" role="group" aria-label="Posición de marca única">
-                <button type="button" class="pos-btn" data-pos="tl" title="Arriba izquierda"></button>
-                <button type="button" class="pos-btn" data-pos="tc" title="Arriba centro"></button>
-                <button type="button" class="pos-btn" data-pos="tr" title="Arriba derecha"></button>
-                <button type="button" class="pos-btn" data-pos="ml" title="Centro izquierda"></button>
-                <button type="button" class="pos-btn active" data-pos="mc" title="Centro"></button>
-                <button type="button" class="pos-btn" data-pos="mr" title="Centro derecha"></button>
-                <button type="button" class="pos-btn" data-pos="bl" title="Abajo izquierda"></button>
-                <button type="button" class="pos-btn" data-pos="bc" title="Abajo centro"></button>
-                <button type="button" class="pos-btn" data-pos="br" title="Abajo derecha"></button>
-              </div>
             </div>
           </div>
 
