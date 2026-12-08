@@ -6,11 +6,11 @@
     fontFamily: 'Outfit, sans-serif',
     color: '#ffffff',
     fontSize: 28,
-    opacity: 0.42,
-    rotation: 12,
-    spacing: 56,
-    waveAmplitude: 24,
-    grayscale: 0,
+    opacity: 0.6,
+    rotation: -17,
+    spacing: 30,
+    waveAmplitude: 60,
+    grayscale: 50,
     antiRemoval: true,
     position: 'mc',
   };
@@ -21,8 +21,8 @@
   let brushStrokes = []; // normalized { x, y, r }
   let brushMode = false;
   let isPainting = false;
-  let brushRadiusPx = 60;
-  let brushFade = 0.70;
+  let brushRadiusPx = 20;
+  let brushFade = 0.6;
   let compareMode = false;
   let compareRatio = 0.5;
   let isDraggingCompare = false;
