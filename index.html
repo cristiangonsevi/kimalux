@@ -44,7 +44,7 @@
               <polyline points="7 10 12 15 17 10"/>
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            <span>Descargar</span>
+            <span id="downloadBtnText">Descargar</span>
           </button>
         </div>
       </div>
@@ -55,7 +55,7 @@
       <!-- Canvas / Dropzone Area -->
       <section class="stage-area" aria-label="Vista previa de imagen">
         <div id="dropzone" class="dropzone">
-          <input type="file" id="fileInput" accept="image/*" hidden />
+          <input type="file" id="fileInput" accept="image/*" multiple hidden />
           <div class="dropzone-content">
             <div class="dropzone-icon">
               <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -75,14 +75,25 @@
         </div>
 
         <div id="previewContainer" class="preview-container hidden">
-          <div class="canvas-wrapper">
+          <div class="canvas-wrapper" id="canvasWrapper">
             <canvas id="previewCanvas"></canvas>
+            <div id="brushCursor" class="brush-cursor hidden" aria-hidden="true"></div>
+            <div id="compareDivider" class="compare-divider hidden" title="Arrastra para comparar">
+              <div class="compare-handle">⇄</div>
+            </div>
           </div>
+          <div id="batchStrip" class="batch-strip hidden" aria-label="Imágenes en lote"></div>
           <div class="stage-toolbar">
-            <div class="image-meta" id="imageMeta">0 × 0 px</div>
+            <div class="image-meta">
+              <span id="imageMeta">0 × 0 px</span>
+              <span class="exif-badge" title="Los metadatos EXIF/GPS se eliminan al exportar">EXIF limpio</span>
+            </div>
             <div class="stage-toolbar-actions">
-              <button type="button" id="changeImageBtn" class="btn btn-secondary btn-sm">Cambiar imagen</button>
-              <button type="button" id="resetBtn" class="btn btn-ghost btn-sm">Restablecer ajustes</button>
+              <button type="button" id="compareBtn" class="btn btn-ghost btn-sm">Comparar</button>
+              <button type="button" id="brushBtn" class="btn btn-ghost btn-sm">Aclarar zona</button>
+              <button type="button" id="clearBrushBtn" class="btn btn-ghost btn-sm hidden">Limpiar zonas</button>
+              <button type="button" id="changeImageBtn" class="btn btn-secondary btn-sm">Cambiar / Añadir</button>
+              <button type="button" id="resetBtn" class="btn btn-ghost btn-sm">Restablecer</button>
             </div>
           </div>
         </div>
@@ -125,6 +136,8 @@
               <button type="button" class="chip" data-text="SOLO PARA VERIFICACIÓN">Verificación</button>
               <button type="button" class="chip" data-text="CONFIDENCIAL">Confidencial</button>
               <button type="button" class="chip" data-text="COPIA NO VÁLIDA">Copia</button>
+              <button type="button" class="chip chip-var" id="insertDateChip">+ {FECHA}</button>
+              <button type="button" class="chip chip-var" id="insertTimeChip">+ {HORA}</button>
             </div>
           </div>
 
@@ -211,6 +224,22 @@
               <input type="checkbox" id="antiRemoval" checked />
             </label>
 
+            <label class="toggle-row" for="showFooter">
+              <div class="toggle-info">
+                <span class="toggle-title">Pie de página</span>
+                <span class="toggle-desc">Hecho con OndaSello · v1.0</span>
+              </div>
+              <input type="checkbox" id="showFooter" />
+            </label>
+
+            <div class="slider-field hidden" id="brushSizeControl">
+              <div class="slider-label">
+                <span>Tamaño de pincel (Aclarar)</span>
+                <span class="mono-val" id="brushSizeVal">60 px</span>
+              </div>
+              <input type="range" id="brushSize" min="20" max="160" value="60" />
+            </div>
+
             <div class="position-control hidden" id="positionControl">
               <label>Posición rápida</label>
               <div class="pos-grid" role="group" aria-label="Posición de marca única">
@@ -225,6 +254,18 @@
                 <button type="button" class="pos-btn" data-pos="br" title="Abajo derecha"></button>
               </div>
             </div>
+          </div>
+
+          <!-- Presets in localStorage -->
+          <div class="control-section">
+            <div class="section-header">
+              <h3>Mis Presets</h3>
+            </div>
+            <div class="preset-save-row">
+              <input type="text" id="presetNameInput" class="text-input" placeholder="Nombre del preset..." maxlength="30" />
+              <button type="button" id="savePresetBtn" class="btn btn-secondary btn-sm">Guardar</button>
+            </div>
+            <div id="presetsList" class="presets-list"></div>
           </div>
         </div>
       </aside>

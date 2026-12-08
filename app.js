@@ -1,4 +1,5 @@
 (() => {
+  const PRESETS_KEY = 'ondasello_presets_v1';
   const DEFAULT_STATE = {
     mode: 'tile',
     text: 'SOLO PARA VERIFICACIÓN',
@@ -10,13 +11,20 @@
     spacing: 56,
     waveAmplitude: 24,
     antiRemoval: true,
+    showFooter: false,
     position: 'mc',
   };
 
   let state = { ...DEFAULT_STATE };
-  let sourceImage = null;
-  let previewBaseCanvas = null;
-  let sourceFileName = 'documento-protegido';
+  let batchItems = []; // { name, img, previewCanvas }
+  let activeIndex = 0;
+  let brushStrokes = []; // normalized { x, y, r }
+  let brushMode = false;
+  let isPainting = false;
+  let brushRadiusPx = 60;
+  let compareMode = false;
+  let compareRatio = 0.5;
+  let isDraggingCompare = false;
   let renderRafId = null;
 
   const MAX_PREVIEW_DIM = 900;
@@ -29,16 +37,31 @@
   const changeImageBtn = document.getElementById('changeImageBtn');
   const resetBtn = document.getElementById('resetBtn');
   const previewContainer = document.getElementById('previewContainer');
+  const canvasWrapper = document.getElementById('canvasWrapper');
   const canvas = document.getElementById('previewCanvas');
   const ctx = canvas.getContext('2d');
   const imageMeta = document.getElementById('imageMeta');
   const downloadBtn = document.getElementById('downloadBtn');
+  const downloadBtnText = document.getElementById('downloadBtnText');
   const exportFormat = document.getElementById('exportFormat');
+  const batchStrip = document.getElementById('batchStrip');
+
+  // Compare & Brush
+  const compareBtn = document.getElementById('compareBtn');
+  const compareDivider = document.getElementById('compareDivider');
+  const brushBtn = document.getElementById('brushBtn');
+  const clearBrushBtn = document.getElementById('clearBrushBtn');
+  const brushCursor = document.getElementById('brushCursor');
+  const brushSizeControl = document.getElementById('brushSizeControl');
+  const brushSize = document.getElementById('brushSize');
+  const brushSizeVal = document.getElementById('brushSizeVal');
 
   // Controls
   const modeBtns = document.querySelectorAll('.seg-btn');
   const watermarkText = document.getElementById('watermarkText');
-  const presetChips = document.querySelectorAll('.chip');
+  const presetChips = document.querySelectorAll('.chip[data-text]');
+  const insertDateChip = document.getElementById('insertDateChip');
+  const insertTimeChip = document.getElementById('insertTimeChip');
   const fontFamily = document.getElementById('fontFamily');
   const textColor = document.getElementById('textColor');
   const swatches = document.querySelectorAll('.swatch');
@@ -55,16 +78,22 @@
   const waveVal = document.getElementById('waveVal');
   const waveControl = document.getElementById('waveControl');
   const antiRemoval = document.getElementById('antiRemoval');
+  const showFooter = document.getElementById('showFooter');
   const positionControl = document.getElementById('positionControl');
   const posBtns = document.querySelectorAll('.pos-btn');
 
-  // File Upload & Drag-and-Drop
+  // Presets
+  const presetNameInput = document.getElementById('presetNameInput');
+  const savePresetBtn = document.getElementById('savePresetBtn');
+  const presetsList = document.getElementById('presetsList');
+
+  // File Upload & Drag-and-Drop (supports multiple files for batch)
   browseBtn.addEventListener('click', () => fileInput.click());
   changeImageBtn.addEventListener('click', () => fileInput.click());
 
   fileInput.addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    if (file) loadImageFile(file);
+    const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
+    if (files.length) loadImageFiles(files);
     fileInput.value = '';
   });
 
@@ -83,49 +112,69 @@
   });
 
   dropzone.addEventListener('drop', (e) => {
-    const file = e.dataTransfer?.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      loadImageFile(file);
-    }
+    const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith('image/'));
+    if (files.length) loadImageFiles(files);
   });
 
-  function loadImageFile(file) {
-    sourceFileName = file.name.replace(/\.[^/.]+$/, '') || 'imagen';
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        sourceImage = img;
-        showPreview();
-        scheduleRender();
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+  function loadImageFiles(files) {
+    Promise.all(files.map(readFileAsItem)).then((items) => {
+      batchItems = items;
+      activeIndex = 0;
+      brushStrokes = [];
+      updateClearBrushVisibility();
+      showPreview();
+      renderBatchStrip();
+      scheduleRender();
+    });
   }
 
-  // Generate a clean sample ID-style document in memory
+  function readFileAsItem(file) {
+    return new Promise((resolve) => {
+      const name = file.name.replace(/\.[^/.]+$/, '') || 'imagen';
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          resolve({ name, img, previewCanvas: createPreviewBase(img) });
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function createPreviewBase(img) {
+    const natW = img.naturalWidth;
+    const natH = img.naturalHeight;
+    const scale = Math.min(1, MAX_PREVIEW_DIM / Math.max(natW, natH));
+    const pw = Math.max(1, Math.round(natW * scale));
+    const ph = Math.max(1, Math.round(natH * scale));
+    const c = document.createElement('canvas');
+    c.width = pw;
+    c.height = ph;
+    c.getContext('2d').drawImage(img, 0, 0, pw, ph);
+    return c;
+  }
+
+  // Generate sample ID-style document
   sampleBtn.addEventListener('click', () => {
     const offscreen = document.createElement('canvas');
     offscreen.width = 1000;
     offscreen.height = 640;
     const octx = offscreen.getContext('2d');
 
-    // Background card
     const grad = octx.createLinearGradient(0, 0, 1000, 640);
     grad.addColorStop(0, '#f3f4f6');
     grad.addColorStop(1, '#e5e7eb');
     octx.fillStyle = grad;
     octx.fillRect(0, 0, 1000, 640);
 
-    // Header band
     octx.fillStyle = '#1e3a8a';
     octx.fillRect(0, 0, 1000, 96);
     octx.fillStyle = '#ffffff';
     octx.font = 'bold 28px Outfit, sans-serif';
     octx.fillText('DOCUMENTO DE IDENTIDAD · EJEMPLO', 44, 58);
 
-    // Photo placeholder
     octx.fillStyle = '#cbd5e1';
     octx.fillRect(50, 145, 230, 290);
     octx.fillStyle = '#64748b';
@@ -136,7 +185,6 @@
     octx.arc(165, 395, 85, Math.PI, 0);
     octx.fill();
 
-    // Sample fields
     const lines = [
       ['NOMBRE', 'ALEJANDRA MARTÍNEZ LÓPEZ'],
       ['FOLIO', 'SL-2026-88412-MX'],
@@ -156,34 +204,59 @@
 
     const img = new Image();
     img.onload = () => {
-      sourceImage = img;
-      sourceFileName = 'ejemplo-documento';
+      batchItems = [{ name: 'ejemplo-documento', img, previewCanvas: createPreviewBase(img) }];
+      activeIndex = 0;
+      brushStrokes = [];
+      updateClearBrushVisibility();
       showPreview();
+      renderBatchStrip();
       scheduleRender();
     };
     img.src = offscreen.toDataURL('image/png');
   });
 
   function showPreview() {
+    const active = batchItems[activeIndex];
+    if (!active) return;
     dropzone.classList.add('hidden');
     previewContainer.classList.remove('hidden');
     downloadBtn.disabled = false;
-    imageMeta.textContent = `${sourceImage.naturalWidth} × ${sourceImage.naturalHeight} px`;
+    imageMeta.textContent = `${active.img.naturalWidth} × ${active.img.naturalHeight} px`;
+    downloadBtnText.textContent = batchItems.length > 1 ? `Descargar ZIP (${batchItems.length})` : 'Descargar';
+  }
 
-    // Pre-scale source image once for instant preview redraws
-    const natW = sourceImage.naturalWidth;
-    const natH = sourceImage.naturalHeight;
-    const scale = Math.min(1, MAX_PREVIEW_DIM / Math.max(natW, natH));
-    const pw = Math.max(1, Math.round(natW * scale));
-    const ph = Math.max(1, Math.round(natH * scale));
-    previewBaseCanvas = document.createElement('canvas');
-    previewBaseCanvas.width = pw;
-    previewBaseCanvas.height = ph;
-    previewBaseCanvas.getContext('2d').drawImage(sourceImage, 0, 0, pw, ph);
+  function renderBatchStrip() {
+    if (batchItems.length <= 1) {
+      batchStrip.classList.add('hidden');
+      batchStrip.innerHTML = '';
+      return;
+    }
+    batchStrip.classList.remove('hidden');
+    batchStrip.innerHTML = '';
+    batchItems.forEach((item, idx) => {
+      const thumb = document.createElement('img');
+      thumb.src = item.previewCanvas.toDataURL('image/jpeg', 0.6);
+      thumb.className = `batch-thumb${idx === activeIndex ? ' active' : ''}`;
+      thumb.title = item.name;
+      thumb.addEventListener('click', () => {
+        activeIndex = idx;
+        showPreview();
+        renderBatchStrip();
+        scheduleRender();
+      });
+      batchStrip.appendChild(thumb);
+    });
+  }
+
+  function resolveText(raw) {
+    const now = new Date();
+    const fecha = now.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const hora = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    return raw.replace(/\{FECHA\}/gi, fecha).replace(/\{HORA\}/gi, hora);
   }
 
   function scheduleRender() {
-    if (!sourceImage) return;
+    if (!batchItems.length) return;
     if (renderRafId !== null) return;
     renderRafId = requestAnimationFrame(() => {
       renderRafId = null;
@@ -192,27 +265,73 @@
   }
 
   function renderPreview() {
-    if (!sourceImage || !previewBaseCanvas) return;
-    const w = previewBaseCanvas.width;
-    const h = previewBaseCanvas.height;
-    const scale = w / sourceImage.naturalWidth;
+    const active = batchItems[activeIndex];
+    if (!active) return;
+    const base = active.previewCanvas;
+    const w = base.width;
+    const h = base.height;
 
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
-    renderWatermark(ctx, previewBaseCanvas, w, h, scale);
+
+    if (compareMode) {
+      // Draw watermarked on full canvas, then clip left side with clean original
+      renderComposite(ctx, base, w, h);
+      const splitX = Math.round(w * compareRatio);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, splitX, h);
+      ctx.clip();
+      ctx.drawImage(base, 0, 0, w, h);
+      ctx.restore();
+    } else {
+      renderComposite(ctx, base, w, h);
+    }
   }
 
-  // Rendering (works for both fast preview and full-resolution export)
-  function renderWatermark(targetCtx, imgSource, w, h, scale) {
+  function renderComposite(targetCtx, imgSource, w, h) {
     targetCtx.clearRect(0, 0, w, h);
     targetCtx.drawImage(imgSource, 0, 0, w, h);
 
-    const text = state.text.trim();
-    if (!text) return;
+    const text = resolveText(state.text.trim());
+    if (text) {
+      // Render watermark onto an offscreen layer so selective brush strokes only fade the watermark
+      const wmLayer = document.createElement('canvas');
+      wmLayer.width = w;
+      wmLayer.height = h;
+      const wmCtx = wmLayer.getContext('2d');
+      drawWatermarkLayer(wmCtx, text, w, h);
 
-    // Scale relative to a 1000px baseline so 2868px images don't get microscopic text
+      if (brushStrokes.length > 0) {
+        const baseScale = Math.max(w, h) / 1000;
+        wmCtx.save();
+        wmCtx.globalCompositeOperation = 'destination-out';
+        brushStrokes.forEach((s) => {
+          const cx = s.x * w;
+          const cy = s.y * h;
+          const r = s.r * baseScale;
+          const grad = wmCtx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
+          grad.addColorStop(0, 'rgba(0,0,0,0.88)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          wmCtx.fillStyle = grad;
+          wmCtx.beginPath();
+          wmCtx.arc(cx, cy, r, 0, Math.PI * 2);
+          wmCtx.fill();
+        });
+        wmCtx.restore();
+      }
+
+      targetCtx.drawImage(wmLayer, 0, 0, w, h);
+    }
+
+    if (state.showFooter) {
+      drawFooterBar(targetCtx, w, h);
+    }
+  }
+
+  function drawWatermarkLayer(targetCtx, text, w, h) {
     const baseScale = Math.max(w, h) / 1000;
     const scaledFontSize = Math.max(8, state.fontSize * baseScale);
     const scaledSpacing = state.spacing * baseScale;
@@ -224,8 +343,6 @@
     if (state.mode === 'tile') {
       const stepY = Math.max(scaledFontSize * 1.3 + scaledSpacing * 0.45, 24 * baseScale);
       const unitText = `${text} ❖ `;
-
-      // Build a small seamless offscreen tile (4 distinct wavy rows) and repeat it via GPU pattern
       const tileCanvas = buildWaveTile(unitText, scaledFontSize, stepY, scaledAmp, baseScale, false);
       const diag = Math.hypot(w, h);
 
@@ -279,6 +396,24 @@
     targetCtx.restore();
   }
 
+  function drawFooterBar(targetCtx, w, h) {
+    const baseScale = Math.max(w, h) / 1000;
+    const barH = Math.max(22, Math.round(32 * baseScale));
+    const fontSizePx = Math.max(10, Math.round(13 * baseScale));
+
+    targetCtx.save();
+    targetCtx.fillStyle = 'rgba(12, 14, 18, 0.82)';
+    targetCtx.fillRect(0, h - barH, w, barH);
+    targetCtx.fillStyle = '#e5e7eb';
+    targetCtx.font = `500 ${fontSizePx}px 'IBM Plex Mono', monospace`;
+    targetCtx.textBaseline = 'middle';
+    targetCtx.textAlign = 'left';
+    targetCtx.fillText('Hecho con OndaSello · v1.0', Math.round(14 * baseScale), h - barH / 2);
+    targetCtx.textAlign = 'right';
+    targetCtx.fillText(resolveText('{FECHA}'), w - Math.round(14 * baseScale), h - barH / 2);
+    targetCtx.restore();
+  }
+
   function buildWaveTile(unitText, fontSize, stepY, amp, baseScale, isDiffPass) {
     const tmp = document.createElement('canvas');
     const tctx = tmp.getContext('2d');
@@ -298,7 +433,6 @@
     }
     unitWidth = Math.max(unitWidth, 40 * baseScale);
 
-    // Tile width = exact multiple of unitWidth so horizontal wrap is seamless
     const targetWaveLen = Math.max(320 * baseScale, unitWidth);
     const repeats = Math.max(1, Math.round(targetWaveLen / unitWidth));
     const tileW = Math.max(1, Math.round(unitWidth * repeats));
@@ -315,17 +449,14 @@
     tctx.lineWidth = Math.max(0.75, fontSize * 0.05);
     tctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
 
-    // Frequency locked to tileW so sine wave wraps seamlessly across tile boundaries
     const freq = (Math.PI * 2) / tileW;
     const lineText = unitText.repeat(repeats + 2);
     const offset = isDiffPass ? 0.8 * baseScale : 0;
 
-    // Draw rows (including -1 and +numRows overflow so wave crests never clip at top/bottom)
     for (let rowIdx = -1; rowIdx <= numRows; rowIdx++) {
       const baseY = (rowIdx + 0.5) * stepY;
       const wrappedRow = ((rowIdx % numRows) + numRows) % numRows;
       const startX = -(wrappedRow % 2 === 0 ? 0 : unitWidth * 0.5) - unitWidth;
-      // Limit phase shift when rows are tight so adjacent waves never collide
       const maxSafePhase = amp > 0 ? Math.min(0.45, Math.max(0.08, (stepY - fontSize * 1.15) / (amp * 3))) : 0;
       const phase = state.antiRemoval ? (wrappedRow % 2 === 0 ? 0 : maxSafePhase) : 0;
 
@@ -362,6 +493,118 @@
     return tmp;
   }
 
+  // Compare Mode
+  compareBtn.addEventListener('click', () => {
+    compareMode = !compareMode;
+    compareBtn.classList.toggle('btn-active', compareMode);
+    compareDivider.classList.toggle('hidden', !compareMode);
+    if (compareMode && brushMode) toggleBrushMode(false);
+    updateCompareDividerPosition();
+    scheduleRender();
+  });
+
+  function updateCompareDividerPosition() {
+    const rect = canvas.getBoundingClientRect();
+    const wrapRect = canvasWrapper.getBoundingClientRect();
+    const leftPx = rect.left - wrapRect.left + rect.width * compareRatio;
+    compareDivider.style.left = `${leftPx}px`;
+  }
+
+  compareDivider.addEventListener('pointerdown', (e) => {
+    isDraggingCompare = true;
+    compareDivider.setPointerCapture(e.pointerId);
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isDraggingCompare) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    compareRatio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    updateCompareDividerPosition();
+    scheduleRender();
+  });
+
+  window.addEventListener('pointerup', () => {
+    isDraggingCompare = false;
+    isPainting = false;
+  });
+
+  // Selective Lighten Brush
+  function toggleBrushMode(force) {
+    brushMode = typeof force === 'boolean' ? force : !brushMode;
+    brushBtn.classList.toggle('btn-active', brushMode);
+    brushSizeControl.classList.toggle('hidden', !brushMode);
+    canvas.style.cursor = brushMode ? 'none' : 'default';
+    if (!brushMode) brushCursor.classList.add('hidden');
+    if (brushMode && compareMode) {
+      compareMode = false;
+      compareBtn.classList.remove('btn-active');
+      compareDivider.classList.add('hidden');
+      scheduleRender();
+    }
+  }
+
+  brushBtn.addEventListener('click', () => toggleBrushMode());
+
+  clearBrushBtn.addEventListener('click', () => {
+    brushStrokes = [];
+    updateClearBrushVisibility();
+    scheduleRender();
+  });
+
+  function updateClearBrushVisibility() {
+    clearBrushBtn.classList.toggle('hidden', brushStrokes.length === 0);
+  }
+
+  brushSize.addEventListener('input', (e) => {
+    brushRadiusPx = Number(e.target.value);
+    brushSizeVal.textContent = `${brushRadiusPx} px`;
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!brushMode) return;
+    isPainting = true;
+    updateBrushCursor(e);
+    addBrushStroke(e);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!brushMode) return;
+    updateBrushCursor(e);
+    if (isPainting) addBrushStroke(e);
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    brushCursor.classList.add('hidden');
+  });
+
+  function updateBrushCursor(e) {
+    const rect = canvas.getBoundingClientRect();
+    const wrapRect = canvasWrapper.getBoundingClientRect();
+    if (rect.width <= 0 || canvas.width <= 0) return;
+
+    const baseScale = Math.max(canvas.width, canvas.height) / 1000;
+    const displayScale = rect.width / canvas.width;
+    const diameter = Math.max(8, brushRadiusPx * baseScale * displayScale * 2);
+
+    brushCursor.style.width = `${diameter}px`;
+    brushCursor.style.height = `${diameter}px`;
+    brushCursor.style.left = `${e.clientX - wrapRect.left}px`;
+    brushCursor.style.top = `${e.clientY - wrapRect.top}px`;
+    brushCursor.classList.remove('hidden');
+  }
+
+  function addBrushStroke(e) {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    brushStrokes.push({ x, y, r: brushRadiusPx });
+    updateClearBrushVisibility();
+    scheduleRender();
+  }
+
   // Controls Binding
   modeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -388,6 +631,18 @@
       watermarkText.value = state.text;
       scheduleRender();
     });
+  });
+
+  insertDateChip.addEventListener('click', () => {
+    state.text = `${state.text.trim()} · {FECHA}`.trim();
+    watermarkText.value = state.text;
+    scheduleRender();
+  });
+
+  insertTimeChip.addEventListener('click', () => {
+    state.text = `${state.text.trim()} {HORA}`.trim();
+    watermarkText.value = state.text;
+    scheduleRender();
   });
 
   fontFamily.addEventListener('change', (e) => {
@@ -444,6 +699,11 @@
     scheduleRender();
   });
 
+  showFooter.addEventListener('change', (e) => {
+    state.showFooter = e.target.checked;
+    scheduleRender();
+  });
+
   posBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       posBtns.forEach((b) => b.classList.remove('active'));
@@ -453,8 +713,7 @@
     });
   });
 
-  resetBtn.addEventListener('click', () => {
-    state = { ...DEFAULT_STATE };
+  function syncUIFromState() {
     watermarkText.value = state.text;
     fontFamily.value = state.fontFamily;
     textColor.value = state.color;
@@ -469,30 +728,198 @@
     waveAmplitude.value = state.waveAmplitude;
     waveVal.textContent = `${state.waveAmplitude} px`;
     antiRemoval.checked = state.antiRemoval;
+    showFooter.checked = state.showFooter;
 
+    const isTile = state.mode === 'tile';
     modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
-    spacingControl.classList.remove('hidden');
-    waveControl.classList.remove('hidden');
-    positionControl.classList.add('hidden');
+    spacingControl.classList.toggle('hidden', !isTile);
+    waveControl.classList.toggle('hidden', !isTile);
+    positionControl.classList.toggle('hidden', isTile);
     posBtns.forEach((b) => b.classList.toggle('active', b.dataset.pos === state.position));
+  }
+
+  resetBtn.addEventListener('click', () => {
+    state = { ...DEFAULT_STATE };
+    brushStrokes = [];
+    updateClearBrushVisibility();
+    syncUIFromState();
     scheduleRender();
   });
 
-  // Download at full original resolution
-  downloadBtn.addEventListener('click', () => {
-    if (!sourceImage) return;
-    const exportCanvas = document.createElement('canvas');
-    exportCanvas.width = sourceImage.naturalWidth;
-    exportCanvas.height = sourceImage.naturalHeight;
-    const exportCtx = exportCanvas.getContext('2d');
-    renderWatermark(exportCtx, sourceImage, exportCanvas.width, exportCanvas.height, 1);
+  // Presets in localStorage
+  function loadPresets() {
+    try {
+      return JSON.parse(localStorage.getItem(PRESETS_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
 
+  function savePresets(list) {
+    localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
+  }
+
+  function renderPresetsList() {
+    const list = loadPresets();
+    presetsList.innerHTML = '';
+    list.forEach((preset, idx) => {
+      const row = document.createElement('div');
+      row.className = 'preset-item';
+
+      const loadBtn = document.createElement('button');
+      loadBtn.type = 'button';
+      loadBtn.className = 'preset-load-btn';
+      loadBtn.textContent = preset.name;
+      loadBtn.addEventListener('click', () => {
+        state = { ...DEFAULT_STATE, ...preset.state };
+        syncUIFromState();
+        scheduleRender();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'preset-del-btn';
+      delBtn.textContent = '✕';
+      delBtn.title = 'Eliminar preset';
+      delBtn.addEventListener('click', () => {
+        const updated = loadPresets().filter((_, i) => i !== idx);
+        savePresets(updated);
+        renderPresetsList();
+      });
+
+      row.appendChild(loadBtn);
+      row.appendChild(delBtn);
+      presetsList.appendChild(row);
+    });
+  }
+
+  savePresetBtn.addEventListener('click', () => {
+    const name = presetNameInput.value.trim();
+    if (!name) return;
+    const list = loadPresets().filter((p) => p.name !== name);
+    list.unshift({ name, state: { ...state } });
+    savePresets(list.slice(0, 12));
+    presetNameInput.value = '';
+    renderPresetsList();
+  });
+
+  renderPresetsList();
+
+  // Export (Single or Batch ZIP at full native resolution)
+  downloadBtn.addEventListener('click', async () => {
+    if (!batchItems.length) return;
     const mime = exportFormat.value;
     const ext = mime.split('/')[1];
-    const dataUrl = exportCanvas.toDataURL(mime, 0.92);
-    const link = document.createElement('a');
-    link.download = `${sourceFileName}-ondasello.${ext}`;
-    link.href = dataUrl;
-    link.click();
+
+    if (batchItems.length === 1) {
+      const item = batchItems[0];
+      const blob = await renderItemToBlob(item.img, mime);
+      triggerDownload(blob, `${item.name}-ondasello.${ext}`);
+      return;
+    }
+
+    downloadBtn.disabled = true;
+    downloadBtnText.textContent = 'Empaquetando...';
+    try {
+      const entries = [];
+      for (const item of batchItems) {
+        const blob = await renderItemToBlob(item.img, mime);
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        entries.push({ name: `${item.name}-ondasello.${ext}`, data: bytes });
+      }
+      const zipBlob = buildZipBlob(entries);
+      triggerDownload(zipBlob, 'ondasello-lote.zip');
+    } finally {
+      downloadBtn.disabled = false;
+      downloadBtnText.textContent = `Descargar ZIP (${batchItems.length})`;
+    }
   });
+
+  function renderItemToBlob(img, mime) {
+    return new Promise((resolve) => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      renderComposite(c.getContext('2d'), img, c.width, c.height);
+      c.toBlob((blob) => resolve(blob), mime, 0.92);
+    });
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Zero-dependency pure-JS ZIP (STORE mode) for 100% offline batch export
+  function buildZipBlob(entries) {
+    const encoder = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const entry of entries) {
+      const nameBytes = encoder.encode(entry.name);
+      const crc = crc32(entry.data);
+      const size = entry.data.length;
+
+      const localHeader = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(localHeader.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      localHeader.set(nameBytes, 30);
+
+      localParts.push(localHeader, entry.data);
+
+      const centralHeader = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(centralHeader.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint32(42, offset, true);
+      centralHeader.set(nameBytes, 46);
+
+      centralParts.push(centralHeader);
+      offset += localHeader.length + size;
+    }
+
+    const centralSize = centralParts.reduce((acc, p) => acc + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+
+    return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+  }
+
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
 })();
