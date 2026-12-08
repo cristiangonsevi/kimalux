@@ -15,7 +15,11 @@
 
   let state = { ...DEFAULT_STATE };
   let sourceImage = null;
+  let previewBaseCanvas = null;
   let sourceFileName = 'documento-protegido';
+  let renderRafId = null;
+
+  const MAX_PREVIEW_DIM = 900;
 
   // DOM Elements
   const dropzone = document.getElementById('dropzone');
@@ -93,7 +97,7 @@
       img.onload = () => {
         sourceImage = img;
         showPreview();
-        render();
+        scheduleRender();
       };
       img.src = ev.target.result;
     };
@@ -155,7 +159,7 @@
       sourceImage = img;
       sourceFileName = 'ejemplo-documento';
       showPreview();
-      render();
+      scheduleRender();
     };
     img.src = offscreen.toDataURL('image/png');
   });
@@ -165,121 +169,195 @@
     previewContainer.classList.remove('hidden');
     downloadBtn.disabled = false;
     imageMeta.textContent = `${sourceImage.naturalWidth} × ${sourceImage.naturalHeight} px`;
+
+    // Pre-scale source image once for instant preview redraws
+    const natW = sourceImage.naturalWidth;
+    const natH = sourceImage.naturalHeight;
+    const scale = Math.min(1, MAX_PREVIEW_DIM / Math.max(natW, natH));
+    const pw = Math.max(1, Math.round(natW * scale));
+    const ph = Math.max(1, Math.round(natH * scale));
+    previewBaseCanvas = document.createElement('canvas');
+    previewBaseCanvas.width = pw;
+    previewBaseCanvas.height = ph;
+    previewBaseCanvas.getContext('2d').drawImage(sourceImage, 0, 0, pw, ph);
   }
 
-  // Rendering
-  function render() {
+  function scheduleRender() {
     if (!sourceImage) return;
+    if (renderRafId !== null) return;
+    renderRafId = requestAnimationFrame(() => {
+      renderRafId = null;
+      renderPreview();
+    });
+  }
 
-    const w = sourceImage.naturalWidth;
-    const h = sourceImage.naturalHeight;
-    canvas.width = w;
-    canvas.height = h;
+  function renderPreview() {
+    if (!sourceImage || !previewBaseCanvas) return;
+    const w = previewBaseCanvas.width;
+    const h = previewBaseCanvas.height;
+    const scale = w / sourceImage.naturalWidth;
 
-    ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(sourceImage, 0, 0, w, h);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    renderWatermark(ctx, previewBaseCanvas, w, h, scale);
+  }
+
+  // Rendering (works for both fast preview and full-resolution export)
+  function renderWatermark(targetCtx, imgSource, w, h, scale) {
+    targetCtx.clearRect(0, 0, w, h);
+    targetCtx.drawImage(imgSource, 0, 0, w, h);
 
     const text = state.text.trim();
     if (!text) return;
 
-    ctx.save();
-    ctx.globalAlpha = state.opacity;
-    ctx.fillStyle = state.color;
-    ctx.font = `600 ${state.fontSize}px ${state.fontFamily}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
+    // Scale relative to a 1000px baseline so 2868px images don't get microscopic text
+    const baseScale = Math.max(w, h) / 1000;
+    const scaledFontSize = Math.max(8, state.fontSize * baseScale);
+    const scaledSpacing = state.spacing * baseScale;
+    const scaledAmp = state.waveAmplitude * baseScale;
     const rad = (state.rotation * Math.PI) / 180;
 
+    targetCtx.save();
+
     if (state.mode === 'tile') {
+      const stepY = Math.max(scaledFontSize * 1.3 + scaledSpacing * 0.45, 24 * baseScale);
       const unitText = `${text} ❖ `;
-      const unitWidth = Math.max(ctx.measureText(unitText).width, 40);
-      const stepY = Math.max(state.fontSize * 1.25 + state.spacing * 0.45, 32);
+
+      // Build a small seamless offscreen tile (4 distinct wavy rows) and repeat it via GPU pattern
+      const tileCanvas = buildWaveTile(unitText, scaledFontSize, stepY, scaledAmp, baseScale, false);
       const diag = Math.hypot(w, h);
-      const amp = state.waveAmplitude;
-      const freq = 0.011;
 
-      ctx.translate(w / 2, h / 2);
-      ctx.rotate(rad);
-
-      // Subtle outline so watermark stays legible on both dark and light areas
-      ctx.lineWidth = Math.max(1, state.fontSize * 0.05);
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
-
-      const repeatCount = Math.ceil((diag * 2.4) / unitWidth) + 2;
-      const fullLine = unitText.repeat(repeatCount);
-
-      for (let y = -diag, rowIdx = 0; y <= diag; y += stepY, rowIdx++) {
-        const startX = -diag - (rowIdx % 2 === 0 ? 0 : unitWidth * 0.5);
-        const phase = state.antiRemoval ? (rowIdx * 1.37) % (Math.PI * 2) : 0;
-        const rowFreq = state.antiRemoval ? freq * (1 + ((rowIdx % 3) - 1) * 0.08) : freq;
-
-        if (amp > 0) {
-          drawWavyStream(ctx, fullLine, startX, y, amp, rowFreq, phase, rowIdx);
-        } else {
-          ctx.textAlign = 'left';
-          ctx.strokeText(fullLine, startX, y);
-          ctx.fillText(fullLine, startX, y);
-        }
-      }
-    } else {
-      const margin = Math.max(state.fontSize, 40);
-      const posMap = {
-        tl: [margin + 80, margin],
-        tc: [w / 2, margin],
-        tr: [w - margin - 80, margin],
-        ml: [margin + 80, h / 2],
-        mc: [w / 2, h / 2],
-        mr: [w - margin - 80, h / 2],
-        bl: [margin + 80, h - margin],
-        bc: [w / 2, h - margin],
-        br: [w - margin - 80, h - margin],
-      };
-      const [px, py] = posMap[state.position] || posMap.mc;
-      ctx.translate(px, py);
-      ctx.rotate(rad);
-      ctx.fillText(text, 0, 0);
-    }
-
-    ctx.restore();
-  }
-
-  function drawWavyStream(context, streamText, startX, baseY, amp, freq, phase, rowIdx) {
-    let cursorX = startX;
-    const baseAlpha = context.globalAlpha;
-
-    for (let i = 0; i < streamText.length; i++) {
-      const ch = streamText[i];
-      const chWidth = context.measureText(ch).width;
-      const charX = cursorX + chWidth / 2;
-      const jitterY = state.antiRemoval ? Math.sin(i * 12.9898 + rowIdx * 78.233) * 1.5 : 0;
-      const charY = baseY + Math.sin(charX * freq + phase) * amp + jitterY;
-      const slope = Math.cos(charX * freq + phase) * amp * freq;
-      const angle = Math.atan(slope);
-
-      context.save();
-      context.translate(charX, charY);
-      context.rotate(angle);
+      targetCtx.translate(w / 2, h / 2);
+      targetCtx.rotate(rad);
 
       if (state.antiRemoval) {
-        // Subtle per-character opacity variation
-        const alphaJitter = 0.88 + (Math.abs(Math.sin(i * 4.17 + rowIdx)) * 0.24);
-        context.globalAlpha = Math.min(1, baseAlpha * alphaJitter);
-
-        // Dual-blend pass: difference layer resists color-keying & thresholding
-        context.save();
-        context.globalCompositeOperation = 'difference';
-        context.globalAlpha = Math.min(0.28, baseAlpha * 0.45);
-        context.fillText(ch, 0.8, 0.8);
-        context.restore();
+        const diffTile = buildWaveTile(unitText, scaledFontSize, stepY, scaledAmp, baseScale, true);
+        const diffPattern = targetCtx.createPattern(diffTile, 'repeat');
+        if (diffPattern) {
+          targetCtx.save();
+          targetCtx.globalCompositeOperation = 'difference';
+          targetCtx.globalAlpha = Math.min(0.28, state.opacity * 0.45);
+          targetCtx.fillStyle = diffPattern;
+          targetCtx.fillRect(-diag, -diag, diag * 2, diag * 2);
+          targetCtx.restore();
+        }
       }
 
-      context.strokeText(ch, 0, 0);
-      context.fillText(ch, 0, 0);
-      context.restore();
+      const mainPattern = targetCtx.createPattern(tileCanvas, 'repeat');
+      if (mainPattern) {
+        targetCtx.globalAlpha = state.opacity;
+        targetCtx.fillStyle = mainPattern;
+        targetCtx.fillRect(-diag, -diag, diag * 2, diag * 2);
+      }
+    } else {
+      targetCtx.globalAlpha = state.opacity;
+      targetCtx.fillStyle = state.color;
+      targetCtx.font = `600 ${scaledFontSize}px ${state.fontFamily}`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
 
-      cursorX += chWidth;
+      const margin = Math.max(scaledFontSize, 40 * baseScale);
+      const posMap = {
+        tl: [margin + 80 * baseScale, margin],
+        tc: [w / 2, margin],
+        tr: [w - margin - 80 * baseScale, margin],
+        ml: [margin + 80 * baseScale, h / 2],
+        mc: [w / 2, h / 2],
+        mr: [w - margin - 80 * baseScale, h / 2],
+        bl: [margin + 80 * baseScale, h - margin],
+        bc: [w / 2, h - margin],
+        br: [w - margin - 80 * baseScale, h - margin],
+      };
+      const [px, py] = posMap[state.position] || posMap.mc;
+      targetCtx.translate(px, py);
+      targetCtx.rotate(rad);
+      targetCtx.fillText(text, 0, 0);
     }
+
+    targetCtx.restore();
+  }
+
+  function buildWaveTile(unitText, fontSize, stepY, amp, baseScale, isDiffPass) {
+    const tmp = document.createElement('canvas');
+    const tctx = tmp.getContext('2d');
+    const fontStr = `600 ${fontSize}px ${state.fontFamily}`;
+    tctx.font = fontStr;
+
+    const charWidths = new Map();
+    let unitWidth = 0;
+    for (let i = 0; i < unitText.length; i++) {
+      const ch = unitText[i];
+      let cw = charWidths.get(ch);
+      if (cw === undefined) {
+        cw = tctx.measureText(ch).width;
+        charWidths.set(ch, cw);
+      }
+      unitWidth += cw;
+    }
+    unitWidth = Math.max(unitWidth, 40 * baseScale);
+
+    // Tile width = exact multiple of unitWidth so horizontal wrap is seamless
+    const targetWaveLen = Math.max(320 * baseScale, unitWidth);
+    const repeats = Math.max(1, Math.round(targetWaveLen / unitWidth));
+    const tileW = Math.max(1, Math.round(unitWidth * repeats));
+    const numRows = 4;
+    const tileH = Math.max(1, Math.round(stepY * numRows));
+
+    tmp.width = tileW;
+    tmp.height = tileH;
+
+    tctx.font = fontStr;
+    tctx.textAlign = 'center';
+    tctx.textBaseline = 'middle';
+    tctx.fillStyle = state.color;
+    tctx.lineWidth = Math.max(0.75, fontSize * 0.05);
+    tctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
+
+    // Frequency locked to tileW so sine wave wraps seamlessly across tile boundaries
+    const freq = (Math.PI * 2) / tileW;
+    const lineText = unitText.repeat(repeats + 2);
+    const offset = isDiffPass ? 0.8 * baseScale : 0;
+
+    // Draw rows (including -1 and +numRows overflow so wave crests never clip at top/bottom)
+    for (let rowIdx = -1; rowIdx <= numRows; rowIdx++) {
+      const baseY = (rowIdx + 0.5) * stepY;
+      const wrappedRow = ((rowIdx % numRows) + numRows) % numRows;
+      const startX = -(wrappedRow % 2 === 0 ? 0 : unitWidth * 0.5) - unitWidth;
+      const phase = state.antiRemoval ? (wrappedRow * 1.57) : 0;
+
+      let cursorX = startX;
+      for (let i = 0; i < lineText.length; i++) {
+        const ch = lineText[i];
+        const chWidth = charWidths.get(ch) || 0;
+        const charX = cursorX + chWidth / 2;
+        cursorX += chWidth;
+
+        if (charX < -fontSize || charX > tileW + fontSize || ch === ' ') continue;
+
+        const jitterY = state.antiRemoval ? Math.sin(i * 12.9898 + wrappedRow * 78.233) * (1.4 * baseScale) : 0;
+        const charY = baseY + Math.sin(charX * freq + phase) * amp + jitterY;
+        const slope = Math.cos(charX * freq + phase) * amp * freq;
+        const angle = Math.atan(slope);
+
+        tctx.save();
+        tctx.translate(charX, charY);
+        tctx.rotate(angle);
+        if (isDiffPass) {
+          tctx.fillText(ch, offset, offset);
+        } else {
+          if (state.antiRemoval) {
+            tctx.globalAlpha = 0.88 + (Math.abs(Math.sin(i * 4.17 + wrappedRow)) * 0.24);
+          }
+          tctx.strokeText(ch, 0, 0);
+          tctx.fillText(ch, 0, 0);
+        }
+        tctx.restore();
+      }
+    }
+
+    return tmp;
   }
 
   // Controls Binding
@@ -293,75 +371,75 @@
       spacingControl.classList.toggle('hidden', !isTile);
       waveControl.classList.toggle('hidden', !isTile);
       positionControl.classList.toggle('hidden', isTile);
-      render();
+      scheduleRender();
     });
   });
 
   watermarkText.addEventListener('input', (e) => {
     state.text = e.target.value;
-    render();
+    scheduleRender();
   });
 
   presetChips.forEach((chip) => {
     chip.addEventListener('click', () => {
       state.text = chip.dataset.text;
       watermarkText.value = state.text;
-      render();
+      scheduleRender();
     });
   });
 
   fontFamily.addEventListener('change', (e) => {
     state.fontFamily = e.target.value;
-    render();
+    scheduleRender();
   });
 
   textColor.addEventListener('input', (e) => {
     state.color = e.target.value;
-    render();
+    scheduleRender();
   });
 
   swatches.forEach((sw) => {
     sw.addEventListener('click', () => {
       state.color = sw.dataset.color;
       textColor.value = state.color;
-      render();
+      scheduleRender();
     });
   });
 
   fontSize.addEventListener('input', (e) => {
     state.fontSize = Number(e.target.value);
     fontSizeVal.textContent = `${state.fontSize} px`;
-    render();
+    scheduleRender();
   });
 
   opacity.addEventListener('input', (e) => {
     const val = Number(e.target.value);
     state.opacity = val / 100;
     opacityVal.textContent = `${val}%`;
-    render();
+    scheduleRender();
   });
 
   rotation.addEventListener('input', (e) => {
     state.rotation = Number(e.target.value);
     rotationVal.textContent = `${state.rotation}°`;
-    render();
+    scheduleRender();
   });
 
   spacing.addEventListener('input', (e) => {
     state.spacing = Number(e.target.value);
     spacingVal.textContent = `${state.spacing} px`;
-    render();
+    scheduleRender();
   });
 
   waveAmplitude.addEventListener('input', (e) => {
     state.waveAmplitude = Number(e.target.value);
     waveVal.textContent = `${state.waveAmplitude} px`;
-    render();
+    scheduleRender();
   });
 
   antiRemoval.addEventListener('change', (e) => {
     state.antiRemoval = e.target.checked;
-    render();
+    scheduleRender();
   });
 
   posBtns.forEach((btn) => {
@@ -369,7 +447,7 @@
       posBtns.forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       state.position = btn.dataset.pos;
-      render();
+      scheduleRender();
     });
   });
 
@@ -395,15 +473,21 @@
     waveControl.classList.remove('hidden');
     positionControl.classList.add('hidden');
     posBtns.forEach((b) => b.classList.toggle('active', b.dataset.pos === state.position));
-    render();
+    scheduleRender();
   });
 
-  // Download
+  // Download at full original resolution
   downloadBtn.addEventListener('click', () => {
     if (!sourceImage) return;
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = sourceImage.naturalWidth;
+    exportCanvas.height = sourceImage.naturalHeight;
+    const exportCtx = exportCanvas.getContext('2d');
+    renderWatermark(exportCtx, sourceImage, exportCanvas.width, exportCanvas.height, 1);
+
     const mime = exportFormat.value;
     const ext = mime.split('/')[1];
-    const dataUrl = canvas.toDataURL(mime, 0.92);
+    const dataUrl = exportCanvas.toDataURL(mime, 0.92);
     const link = document.createElement('a');
     link.download = `${sourceFileName}-safelayer.${ext}`;
     link.href = dataUrl;
