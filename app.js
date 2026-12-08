@@ -325,7 +325,9 @@
       const baseY = (rowIdx + 0.5) * stepY;
       const wrappedRow = ((rowIdx % numRows) + numRows) % numRows;
       const startX = -(wrappedRow % 2 === 0 ? 0 : unitWidth * 0.5) - unitWidth;
-      const phase = state.antiRemoval ? (wrappedRow * 1.57) : 0;
+      // Limit phase shift when rows are tight so adjacent waves never collide
+      const maxSafePhase = amp > 0 ? Math.min(0.45, Math.max(0.08, (stepY - fontSize * 1.15) / (amp * 3))) : 0;
+      const phase = state.antiRemoval ? (wrappedRow % 2 === 0 ? 0 : maxSafePhase) : 0;
 
       let cursorX = startX;
       for (let i = 0; i < lineText.length; i++) {
@@ -489,7 +491,7 @@
     const ext = mime.split('/')[1];
     const dataUrl = exportCanvas.toDataURL(mime, 0.92);
     const link = document.createElement('a');
-    link.download = `${sourceFileName}-safelayer.${ext}`;
+    link.download = `${sourceFileName}-ondasello.${ext}`;
     link.href = dataUrl;
     link.click();
   });
