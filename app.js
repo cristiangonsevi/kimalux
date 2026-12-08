@@ -10,6 +10,7 @@
     rotation: 12,
     spacing: 56,
     waveAmplitude: 24,
+    grayscale: 0,
     antiRemoval: true,
     position: 'mc',
   };
@@ -78,6 +79,8 @@
   const spacingVal = document.getElementById('spacingVal');
   const spacingControl = document.getElementById('spacingControl');
   const waveAmplitude = document.getElementById('waveAmplitude');
+  const grayscale = document.getElementById('grayscale');
+  const grayscaleVal = document.getElementById('grayscaleVal');
   const waveVal = document.getElementById('waveVal');
   const waveControl = document.getElementById('waveControl');
   const antiRemoval = document.getElementById('antiRemoval');
@@ -301,7 +304,10 @@
 
   function renderComposite(targetCtx, imgSource, w, imgH, footerH) {
     targetCtx.clearRect(0, 0, w, imgH + footerH);
+    targetCtx.save();
+    targetCtx.filter = state.grayscale > 0 ? `grayscale(${state.grayscale}%)` : 'none';
     targetCtx.drawImage(imgSource, 0, 0, w, imgH);
+    targetCtx.restore();
 
     const text = resolveText(state.text.trim());
     if (text) {
@@ -813,6 +819,12 @@
     scheduleRender();
   });
 
+  grayscale.addEventListener('input', (e) => {
+    state.grayscale = Number(e.target.value);
+    grayscaleVal.textContent = `${state.grayscale}%`;
+    scheduleRender();
+  });
+
   antiRemoval.addEventListener('change', (e) => {
     state.antiRemoval = e.target.checked;
     scheduleRender();
@@ -841,6 +853,8 @@
     spacingVal.textContent = `${state.spacing} px`;
     waveAmplitude.value = state.waveAmplitude;
     waveVal.textContent = `${state.waveAmplitude} px`;
+    grayscale.value = state.grayscale ?? 0;
+    grayscaleVal.textContent = `${state.grayscale ?? 0}%`;
     antiRemoval.checked = state.antiRemoval;
 
     const isTile = state.mode === 'tile';
