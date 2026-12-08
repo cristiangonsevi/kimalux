@@ -32,6 +32,7 @@
       </div>
 
       <div class="topbar-actions">
+        <button type="button" id="tourBtn" class="btn btn-ghost btn-sm" title="Ver guía rápida">? Guía</button>
         <div class="export-group">
           <select id="exportFormat" aria-label="Formato de salida" class="select-compact">
             <option value="image/png">PNG</option>
@@ -290,6 +291,29 @@
         </div>
       </aside>
     </main>
+  </div>
+
+  <!-- Onboarding Tour -->
+  <div id="tourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <div id="tourSpotlight" class="tour-spotlight"></div>
+    <div id="tourPopover" class="tour-popover">
+      <div class="tour-header">
+        <span id="tourStepBadge" class="tour-step-badge">Paso 1 de 6</span>
+        <button type="button" id="tourCloseBtn" class="tour-close" aria-label="Cerrar guía">&times;</button>
+      </div>
+      <h4 id="tourTitle" class="tour-title"></h4>
+      <p id="tourDesc" class="tour-desc"></p>
+      <div class="tour-progress">
+        <div id="tourProgressBar" class="tour-progress-bar"></div>
+      </div>
+      <div class="tour-actions">
+        <button type="button" id="tourSkipBtn" class="btn btn-ghost btn-sm">Saltar</button>
+        <div class="tour-nav">
+          <button type="button" id="tourPrevBtn" class="btn btn-secondary btn-sm">Anterior</button>
+          <button type="button" id="tourNextBtn" class="btn btn-primary btn-sm">Siguiente</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>

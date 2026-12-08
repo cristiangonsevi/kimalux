@@ -1052,4 +1052,190 @@
     for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
     return (c ^ 0xffffffff) >>> 0;
   }
+
+  // Interactive Onboarding Tour
+  const TOUR_KEY = 'ondasello_tour_done_v1';
+  const tourBtn = document.getElementById('tourBtn');
+  const tourOverlay = document.getElementById('tourOverlay');
+  const tourSpotlight = document.getElementById('tourSpotlight');
+  const tourPopover = document.getElementById('tourPopover');
+  const tourStepBadge = document.getElementById('tourStepBadge');
+  const tourTitle = document.getElementById('tourTitle');
+  const tourDesc = document.getElementById('tourDesc');
+  const tourProgressBar = document.getElementById('tourProgressBar');
+  const tourCloseBtn = document.getElementById('tourCloseBtn');
+  const tourSkipBtn = document.getElementById('tourSkipBtn');
+  const tourPrevBtn = document.getElementById('tourPrevBtn');
+  const tourNextBtn = document.getElementById('tourNextBtn');
+
+  const TOUR_STEPS = [
+    {
+      target: () => (batchItems.length ? document.getElementById('changeImageBtn') : sampleBtn),
+      title: '1. Carga o prueba una imagen',
+      desc: 'Usa "Probar con imagen de ejemplo" o arrastra tus fotos. Todo se procesa 100% en tu navegador sin subir nada a servidores.',
+    },
+    {
+      target: () => canvasWrapper,
+      title: '2. Vista previa y Zoom',
+      desc: 'Haz zoom con la rueda del mouse y arrastra la imagen para inspeccionar detalles. Haz doble clic para restablecer el zoom.',
+      ensureSample: true,
+    },
+    {
+      target: () => document.querySelector('.stage-toolbar-actions'),
+      title: '3. Comparar y Aclarar zona',
+      desc: 'Usa "Comparar" para ver el antes y después, o "Aclarar zona" para suavizar áreas específicas con el pincel.',
+      ensureSample: true,
+    },
+    {
+      target: () => watermarkText.closest('.control-section'),
+      title: '4. Texto y variables dinámicas',
+      desc: 'Escribe tu texto o usa los accesos rápidos. Puedes insertar {FECHA} y {HORA} automáticamente.',
+      ensureSample: true,
+    },
+    {
+      target: () => fontSize.closest('.control-section'),
+      title: '5. Estilo y Color',
+      desc: 'Elige la tipografía, el color, el tamaño y la opacidad de tu marca de agua.',
+      ensureSample: true,
+    },
+    {
+      target: () => rotation.closest('.control-section'),
+      title: '6. Geometría',
+      desc: 'Controla la rotación, el espaciado, las ondas de seguridad o la posición rápida en modo marca única.',
+      ensureSample: true,
+    },
+    {
+      target: () => grayscale.closest('.control-section'),
+      title: '7. Blanco y negro regulable',
+      desc: 'Convierte la imagen base a blanco y negro de 0% a 100% sin afectar el color de tu marca de agua.',
+      ensureSample: true,
+    },
+    {
+      target: () => antiRemoval.closest('.control-section'),
+      title: '8. Seguridad y retoque',
+      desc: 'Activa la protección anti-borrado y ajusta el tamaño y nivel del pincel de aclarado.',
+      ensureSample: true,
+    },
+    {
+      target: () => document.getElementById('presetNameInput').closest('.control-section'),
+      title: '9. Guarda tus Presets',
+      desc: 'Guarda tus configuraciones favoritas en el navegador para reutilizarlas con un solo clic.',
+      ensureSample: true,
+    },
+    {
+      target: () => document.getElementById('downloadBtn'),
+      title: '10. Exporta sin metadatos EXIF',
+      desc: 'Elige PNG, JPEG o WebP y descarga tu imagen protegida. Los metadatos EXIF y GPS se eliminan automáticamente.',
+      ensureSample: true,
+    },
+  ];
+
+  let tourIndex = 0;
+
+  function positionTourStep() {
+    if (tourOverlay.classList.contains('hidden')) return;
+    const step = TOUR_STEPS[tourIndex];
+    const el = step.target();
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+    const pad = 6;
+    const top = Math.max(4, rect.top - pad);
+    const left = Math.max(4, rect.left - pad);
+    const width = Math.min(window.innerWidth - 8, rect.width + pad * 2);
+    const height = Math.min(window.innerHeight - 8, rect.height + pad * 2);
+
+    tourSpotlight.style.top = `${top}px`;
+    tourSpotlight.style.left = `${left}px`;
+    tourSpotlight.style.width = `${width}px`;
+    tourSpotlight.style.height = `${height}px`;
+
+    const popRect = tourPopover.getBoundingClientRect();
+    const gap = 12;
+    let popTop = top + height + gap;
+    let popLeft = left;
+
+    if (popTop + popRect.height > window.innerHeight - 12) {
+      popTop = top - popRect.height - gap;
+    }
+    if (popTop < 12) {
+      popTop = Math.max(12, Math.min(window.innerHeight - popRect.height - 12, top + 12));
+    }
+    if (popLeft + popRect.width > window.innerWidth - 12) {
+      popLeft = window.innerWidth - popRect.width - 12;
+    }
+    popLeft = Math.max(12, popLeft);
+
+    tourPopover.style.top = `${popTop}px`;
+    tourPopover.style.left = `${popLeft}px`;
+  }
+
+  function renderTourStep() {
+    const step = TOUR_STEPS[tourIndex];
+    if (step.ensureSample && batchItems.length === 0) {
+      sampleBtn.click();
+    }
+
+    const el = step.target();
+    if (el && el.scrollIntoView) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    }
+
+    tourStepBadge.textContent = `Paso ${tourIndex + 1} de ${TOUR_STEPS.length}`;
+    tourTitle.textContent = step.title;
+    tourDesc.textContent = step.desc;
+    tourProgressBar.style.width = `${((tourIndex + 1) / TOUR_STEPS.length) * 100}%`;
+    tourPrevBtn.disabled = tourIndex === 0;
+    tourNextBtn.textContent = tourIndex === TOUR_STEPS.length - 1 ? 'Finalizar' : 'Siguiente';
+
+    requestAnimationFrame(() => {
+      positionTourStep();
+      setTimeout(positionTourStep, 260);
+    });
+  }
+
+  function startTour() {
+    tourIndex = 0;
+    tourOverlay.classList.remove('hidden');
+    renderTourStep();
+  }
+
+  function endTour() {
+    tourOverlay.classList.add('hidden');
+    try {
+      localStorage.setItem(TOUR_KEY, '1');
+    } catch (_) {}
+  }
+
+  tourBtn.addEventListener('click', startTour);
+  tourCloseBtn.addEventListener('click', endTour);
+  tourSkipBtn.addEventListener('click', endTour);
+  tourPrevBtn.addEventListener('click', () => {
+    if (tourIndex > 0) {
+      tourIndex -= 1;
+      renderTourStep();
+    }
+  });
+  tourNextBtn.addEventListener('click', () => {
+    if (tourIndex < TOUR_STEPS.length - 1) {
+      tourIndex += 1;
+      renderTourStep();
+    } else {
+      endTour();
+    }
+  });
+
+  window.addEventListener('resize', positionTourStep);
+  window.addEventListener('keydown', (e) => {
+    if (tourOverlay.classList.contains('hidden')) return;
+    if (e.key === 'Escape') endTour();
+    if (e.key === 'ArrowRight') tourNextBtn.click();
+    if (e.key === 'ArrowLeft' && tourIndex > 0) tourPrevBtn.click();
+  });
+
+  try {
+    if (!localStorage.getItem(TOUR_KEY)) {
+      setTimeout(startTour, 450);
+    }
+  } catch (_) {}
 })();
