@@ -9,6 +9,7 @@
     rotation: 12,
     spacing: 56,
     waveAmplitude: 24,
+    antiRemoval: true,
     position: 'mc',
   };
 
@@ -49,6 +50,7 @@
   const waveAmplitude = document.getElementById('waveAmplitude');
   const waveVal = document.getElementById('waveVal');
   const waveControl = document.getElementById('waveControl');
+  const antiRemoval = document.getElementById('antiRemoval');
   const positionControl = document.getElementById('positionControl');
   const posBtns = document.querySelectorAll('.pos-btn');
 
@@ -209,8 +211,11 @@
 
       for (let y = -diag, rowIdx = 0; y <= diag; y += stepY, rowIdx++) {
         const startX = -diag - (rowIdx % 2 === 0 ? 0 : unitWidth * 0.5);
+        const phase = state.antiRemoval ? (rowIdx * 1.37) % (Math.PI * 2) : 0;
+        const rowFreq = state.antiRemoval ? freq * (1 + ((rowIdx % 3) - 1) * 0.08) : freq;
+
         if (amp > 0) {
-          drawWavyStream(ctx, fullLine, startX, y, amp, freq);
+          drawWavyStream(ctx, fullLine, startX, y, amp, rowFreq, phase, rowIdx);
         } else {
           ctx.textAlign = 'left';
           ctx.strokeText(fullLine, startX, y);
@@ -239,19 +244,36 @@
     ctx.restore();
   }
 
-  function drawWavyStream(context, streamText, startX, baseY, amp, freq) {
+  function drawWavyStream(context, streamText, startX, baseY, amp, freq, phase, rowIdx) {
     let cursorX = startX;
+    const baseAlpha = context.globalAlpha;
+
     for (let i = 0; i < streamText.length; i++) {
       const ch = streamText[i];
       const chWidth = context.measureText(ch).width;
       const charX = cursorX + chWidth / 2;
-      const charY = baseY + Math.sin(charX * freq) * amp;
-      const slope = Math.cos(charX * freq) * amp * freq;
+      const jitterY = state.antiRemoval ? Math.sin(i * 12.9898 + rowIdx * 78.233) * 1.5 : 0;
+      const charY = baseY + Math.sin(charX * freq + phase) * amp + jitterY;
+      const slope = Math.cos(charX * freq + phase) * amp * freq;
       const angle = Math.atan(slope);
 
       context.save();
       context.translate(charX, charY);
       context.rotate(angle);
+
+      if (state.antiRemoval) {
+        // Subtle per-character opacity variation
+        const alphaJitter = 0.88 + (Math.abs(Math.sin(i * 4.17 + rowIdx)) * 0.24);
+        context.globalAlpha = Math.min(1, baseAlpha * alphaJitter);
+
+        // Dual-blend pass: difference layer resists color-keying & thresholding
+        context.save();
+        context.globalCompositeOperation = 'difference';
+        context.globalAlpha = Math.min(0.28, baseAlpha * 0.45);
+        context.fillText(ch, 0.8, 0.8);
+        context.restore();
+      }
+
       context.strokeText(ch, 0, 0);
       context.fillText(ch, 0, 0);
       context.restore();
@@ -337,6 +359,11 @@
     render();
   });
 
+  antiRemoval.addEventListener('change', (e) => {
+    state.antiRemoval = e.target.checked;
+    render();
+  });
+
   posBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       posBtns.forEach((b) => b.classList.remove('active'));
@@ -361,6 +388,7 @@
     spacingVal.textContent = `${state.spacing} px`;
     waveAmplitude.value = state.waveAmplitude;
     waveVal.textContent = `${state.waveAmplitude} px`;
+    antiRemoval.checked = state.antiRemoval;
 
     modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
     spacingControl.classList.remove('hidden');
