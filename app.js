@@ -11,7 +11,6 @@
     spacing: 56,
     waveAmplitude: 24,
     antiRemoval: true,
-    showFooter: false,
     position: 'mc',
   };
 
@@ -22,6 +21,7 @@
   let brushMode = false;
   let isPainting = false;
   let brushRadiusPx = 60;
+  let brushFade = 0.70;
   let compareMode = false;
   let compareRatio = 0.5;
   let isDraggingCompare = false;
@@ -55,6 +55,9 @@
   const brushSizeControl = document.getElementById('brushSizeControl');
   const brushSize = document.getElementById('brushSize');
   const brushSizeVal = document.getElementById('brushSizeVal');
+  const brushStrengthControl = document.getElementById('brushStrengthControl');
+  const brushStrength = document.getElementById('brushStrength');
+  const brushStrengthVal = document.getElementById('brushStrengthVal');
 
   // Controls
   const modeBtns = document.querySelectorAll('.seg-btn');
@@ -78,7 +81,6 @@
   const waveVal = document.getElementById('waveVal');
   const waveControl = document.getElementById('waveControl');
   const antiRemoval = document.getElementById('antiRemoval');
-  const showFooter = document.getElementById('showFooter');
   const positionControl = document.getElementById('positionControl');
   const posBtns = document.querySelectorAll('.pos-btn');
 
@@ -264,71 +266,82 @@
     });
   }
 
+  function getFooterHeight(imgW, imgH) {
+    const baseScale = Math.max(imgW, imgH) / 1000;
+    return Math.max(24, Math.round(34 * baseScale));
+  }
+
   function renderPreview() {
     const active = batchItems[activeIndex];
     if (!active) return;
     const base = active.previewCanvas;
     const w = base.width;
-    const h = base.height;
+    const imgH = base.height;
+    const footerH = getFooterHeight(w, imgH);
+    const totalH = imgH + footerH;
 
-    if (canvas.width !== w || canvas.height !== h) {
+    if (canvas.width !== w || canvas.height !== totalH) {
       canvas.width = w;
-      canvas.height = h;
+      canvas.height = totalH;
     }
 
     if (compareMode) {
-      // Draw watermarked on full canvas, then clip left side with clean original
-      renderComposite(ctx, base, w, h);
+      renderComposite(ctx, base, w, imgH, footerH);
       const splitX = Math.round(w * compareRatio);
       ctx.save();
       ctx.beginPath();
-      ctx.rect(0, 0, splitX, h);
+      ctx.rect(0, 0, splitX, imgH);
       ctx.clip();
-      ctx.drawImage(base, 0, 0, w, h);
+      ctx.drawImage(base, 0, 0, w, imgH);
       ctx.restore();
     } else {
-      renderComposite(ctx, base, w, h);
+      renderComposite(ctx, base, w, imgH, footerH);
     }
   }
 
-  function renderComposite(targetCtx, imgSource, w, h) {
-    targetCtx.clearRect(0, 0, w, h);
-    targetCtx.drawImage(imgSource, 0, 0, w, h);
+  function renderComposite(targetCtx, imgSource, w, imgH, footerH) {
+    targetCtx.clearRect(0, 0, w, imgH + footerH);
+    targetCtx.drawImage(imgSource, 0, 0, w, imgH);
 
     const text = resolveText(state.text.trim());
     if (text) {
-      // Render watermark onto an offscreen layer so selective brush strokes only fade the watermark
       const wmLayer = document.createElement('canvas');
       wmLayer.width = w;
-      wmLayer.height = h;
+      wmLayer.height = imgH;
       const wmCtx = wmLayer.getContext('2d');
-      drawWatermarkLayer(wmCtx, text, w, h);
+      drawWatermarkLayer(wmCtx, text, w, imgH);
 
       if (brushStrokes.length > 0) {
-        const baseScale = Math.max(w, h) / 1000;
-        wmCtx.save();
-        wmCtx.globalCompositeOperation = 'destination-out';
+        const baseScale = Math.max(w, imgH) / 1000;
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = w;
+        maskCanvas.height = imgH;
+        const mCtx = maskCanvas.getContext('2d');
+
         brushStrokes.forEach((s) => {
           const cx = s.x * w;
-          const cy = s.y * h;
+          const cy = s.y * imgH;
           const r = s.r * baseScale;
-          const grad = wmCtx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
-          grad.addColorStop(0, 'rgba(0,0,0,0.88)');
+          const grad = mCtx.createRadialGradient(cx, cy, r * 0.25, cx, cy, r);
+          grad.addColorStop(0, 'rgba(0,0,0,1)');
           grad.addColorStop(1, 'rgba(0,0,0,0)');
-          wmCtx.fillStyle = grad;
-          wmCtx.beginPath();
-          wmCtx.arc(cx, cy, r, 0, Math.PI * 2);
-          wmCtx.fill();
+          mCtx.fillStyle = grad;
+          mCtx.beginPath();
+          mCtx.arc(cx, cy, r, 0, Math.PI * 2);
+          mCtx.fill();
         });
+
+        wmCtx.save();
+        wmCtx.globalCompositeOperation = 'destination-out';
+        wmCtx.globalAlpha = brushFade;
+        wmCtx.drawImage(maskCanvas, 0, 0, w, imgH);
         wmCtx.restore();
       }
 
-      targetCtx.drawImage(wmLayer, 0, 0, w, h);
+      targetCtx.drawImage(wmLayer, 0, 0, w, imgH);
     }
 
-    if (state.showFooter) {
-      drawFooterBar(targetCtx, w, h);
-    }
+    drawFooterBar(targetCtx, w, imgH, footerH);
   }
 
   function drawWatermarkLayer(targetCtx, text, w, h) {
@@ -396,21 +409,20 @@
     targetCtx.restore();
   }
 
-  function drawFooterBar(targetCtx, w, h) {
-    const baseScale = Math.max(w, h) / 1000;
-    const barH = Math.max(22, Math.round(32 * baseScale));
+  function drawFooterBar(targetCtx, w, imgH, footerH) {
+    const baseScale = Math.max(w, imgH) / 1000;
     const fontSizePx = Math.max(10, Math.round(13 * baseScale));
 
     targetCtx.save();
-    targetCtx.fillStyle = 'rgba(12, 14, 18, 0.82)';
-    targetCtx.fillRect(0, h - barH, w, barH);
+    targetCtx.fillStyle = '#0c0e12';
+    targetCtx.fillRect(0, imgH, w, footerH);
     targetCtx.fillStyle = '#e5e7eb';
     targetCtx.font = `500 ${fontSizePx}px 'IBM Plex Mono', monospace`;
     targetCtx.textBaseline = 'middle';
     targetCtx.textAlign = 'left';
-    targetCtx.fillText('Hecho con OndaSello · v1.0', Math.round(14 * baseScale), h - barH / 2);
+    targetCtx.fillText('Hecho con OndaSello · v1.0', Math.round(14 * baseScale), imgH + footerH / 2);
     targetCtx.textAlign = 'right';
-    targetCtx.fillText(resolveText('{FECHA}'), w - Math.round(14 * baseScale), h - barH / 2);
+    targetCtx.fillText(resolveText(''), w - Math.round(14 * baseScale), imgH + footerH / 2);
     targetCtx.restore();
   }
 
@@ -534,6 +546,7 @@
     brushMode = typeof force === 'boolean' ? force : !brushMode;
     brushBtn.classList.toggle('btn-active', brushMode);
     brushSizeControl.classList.toggle('hidden', !brushMode);
+    brushStrengthControl.classList.toggle('hidden', !brushMode);
     canvas.style.cursor = brushMode ? 'none' : 'default';
     if (!brushMode) brushCursor.classList.add('hidden');
     if (brushMode && compareMode) {
@@ -561,6 +574,13 @@
     brushSizeVal.textContent = `${brushRadiusPx} px`;
   });
 
+  brushStrength.addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    brushFade = val / 100;
+    brushStrengthVal.textContent = `${val}%`;
+    scheduleRender();
+  });
+
   canvas.addEventListener('pointerdown', (e) => {
     if (!brushMode) return;
     isPainting = true;
@@ -583,7 +603,9 @@
     const wrapRect = canvasWrapper.getBoundingClientRect();
     if (rect.width <= 0 || canvas.width <= 0) return;
 
-    const baseScale = Math.max(canvas.width, canvas.height) / 1000;
+    const active = batchItems[activeIndex];
+    const imgH = active ? active.previewCanvas.height : canvas.height;
+    const baseScale = Math.max(canvas.width, imgH) / 1000;
     const displayScale = rect.width / canvas.width;
     const diameter = Math.max(8, brushRadiusPx * baseScale * displayScale * 2);
 
@@ -595,10 +617,15 @@
   }
 
   function addBrushStroke(e) {
+    const active = batchItems[activeIndex];
+    if (!active) return;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
+
+    const imgH = active.previewCanvas.height;
+    const imgDisplayHeight = rect.height * (imgH / canvas.height);
     const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
+    const y = (e.clientY - rect.top) / imgDisplayHeight;
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
     brushStrokes.push({ x, y, r: brushRadiusPx });
     updateClearBrushVisibility();
@@ -699,11 +726,6 @@
     scheduleRender();
   });
 
-  showFooter.addEventListener('change', (e) => {
-    state.showFooter = e.target.checked;
-    scheduleRender();
-  });
-
   posBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       posBtns.forEach((b) => b.classList.remove('active'));
@@ -728,7 +750,6 @@
     waveAmplitude.value = state.waveAmplitude;
     waveVal.textContent = `${state.waveAmplitude} px`;
     antiRemoval.checked = state.antiRemoval;
-    showFooter.checked = state.showFooter;
 
     const isTile = state.mode === 'tile';
     modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
@@ -838,9 +859,12 @@
   function renderItemToBlob(img, mime) {
     return new Promise((resolve) => {
       const c = document.createElement('canvas');
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      renderComposite(c.getContext('2d'), img, c.width, c.height);
+      const w = img.naturalWidth;
+      const imgH = img.naturalHeight;
+      const footerH = getFooterHeight(w, imgH);
+      c.width = w;
+      c.height = imgH + footerH;
+      renderComposite(c.getContext('2d'), img, w, imgH, footerH);
       c.toBlob((blob) => resolve(blob), mime, 0.92);
     });
   }
