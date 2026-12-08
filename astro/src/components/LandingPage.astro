@@ -7,61 +7,507 @@ interface Props {
 }
 
 const { t, appHref } = Astro.props;
+const isEs = String(t.lang) === 'es';
 ---
 
 <main class="landing-shell">
-  <div class="landing-card">
-    <span class="landing-badge">{t.landing.badge}</span>
-    <h1>{t.landing.title}</h1>
-    <p>{t.landing.subtitle}</p>
-    <div class="landing-actions">
-      <a href={appHref} class="btn btn-primary">{t.landing.cta}</a>
-      <a href={t.landing.switchHref} class="btn btn-ghost">{t.landing.switchLang}</a>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="landing-nav">
+    <a href={appHref} class="nav-brand">
+      <span class="nav-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="5"/>
+          <path d="M6.5 14.5c1.5-2 3-2 4.5 0s3 2 4.5 0 2-1.5 2-1.5"/>
+          <path d="M15.5 7.5v3M14 9h3"/>
+        </svg>
+      </span>
+      <span class="nav-name">KimaLux</span>
+    </a>
+    <div class="nav-links">
+      <a href={t.landing.switchHref} class="btn btn-ghost btn-sm">{t.landing.switchLang}</a>
+      <a href={appHref} class="btn btn-primary btn-sm">{isEs ? 'Abrir editor' : 'Open Editor'}</a>
     </div>
-  </div>
+  </header>
+
+  <section class="landing-hero reveal">
+    <span class="landing-badge">
+      <span class="badge-dot"></span>
+      {isEs ? '100% Local · Código Abierto · Sin Servidores' : '100% Local · Open Source · Zero Uploads'}
+    </span>
+
+    {isEs ? (
+      <>
+        <h1>
+          Otra herramienta de marca de agua… ¿y cuál es la necesidad?
+          <span class="hero-accent">Tranquilo, que aquí va la historia de por qué la hice.</span>
+        </h1>
+        <p class="hero-sub">
+          Sin cuentas, sin servidores, sin letras chiquitas. Todo pasa en tu navegador.
+        </p>
+      </>
+    ) : (
+      <>
+        <h1>
+          Another watermark tool…
+          <span class="hero-accent">made by someone who actually needed it.</span>
+        </h1>
+        <p class="hero-sub">
+          No accounts, no servers, no fine print. Everything happens in your browser.
+        </p>
+      </>
+    )}
+
+    <div class="landing-actions">
+      <a href={appHref} class="btn btn-primary btn-lg">
+        {isEs ? 'Probar KimaLux ahora' : 'Try KimaLux now'}
+      </a>
+      <a href="#historia" class="btn btn-ghost btn-lg">
+        {isEs ? '¿Por qué existe esto? ↓' : 'Why does this exist? ↓'}
+      </a>
+    </div>
+  </section>
+
+  <section class="landing-features reveal delay-1" aria-label={isEs ? 'Características' : 'Features'}>
+    <div class="feature-card">
+      <span class="feature-kicker">01 / BATCH &amp; LIVE</span>
+      <h3>{isEs ? 'Editor en vivo y por lotes' : 'Live Editor & Batch'}</h3>
+      <p>
+        {isEs
+          ? 'Ajusta color, tamaño, ángulo y patrones anti-borrado al instante en una o varias imágenes a la vez.'
+          : 'Adjust color, size, angle and anti-removal patterns live on one or multiple images at once.'}
+      </p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-kicker">02 / LEGIBILIDAD</span>
+      <h3>{isEs ? 'Aclarar zonas específicas' : 'Selective zone lightening'}</h3>
+      <p>
+        {isEs
+          ? 'Baja la opacidad solo encima de folios, firmas o fechas para que sigan saliendo claros al imprimir.'
+          : 'Lower opacity only over IDs, signatures or dates so they stay readable when printed.'}
+      </p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-kicker">03 / PRIVACIDAD</span>
+      <h3>{isEs ? '100% Local y Open Source' : '100% Local & Open Source'}</h3>
+      <p>
+        {isEs
+          ? 'Nada sale de tu compu. Si no confías en un desconocido, bájate el código y córrelo en tu PC.'
+          : 'Nothing leaves your machine. Don’t trust a stranger? Audit the code and run it locally.'}
+      </p>
+    </div>
+  </section>
+
+  <article id="historia" class="landing-story reveal delay-2">
+    <div class="story-header">
+      <span class="story-tag">
+        {isEs ? '// nota del autor · rompiendo la 4ta pared' : '// author’s note · breaking the 4th wall'}
+      </span>
+    </div>
+
+    {isEs ? (
+      <div class="story-body">
+        <p class="lead">
+          Sí, yo lo sé. Otra herramienta de marca de agua. ¿Que ya no existen muchas de esas, verdad? Bueno, pues aquí va una más. Pero déjame contarte por qué.
+        </p>
+
+        <aside class="fourth-wall">
+          <span class="fw-label">Spoiler</span>
+          <p>
+            Ya sé lo que estás pensando: <em>“otro que me quiere vender la moto”</em>. Tranquilo, no te voy a vender nada. De hecho, para no hacer el cuento largo: <strong>pruébala primero</strong> y si te da curiosidad, aquí abajo sigo hablando. <code>:p</code>
+          </p>
+        </aside>
+
+        <p>
+          Probé <strong>SaferLayer</strong>. Muy bonito, de verdad. Pero me topé con la pared de siempre: no es tan personalizable. Y ojo, sé que hay otras con editor en vivo, pero no tienen lo que tiene SaferLayer: <strong>los patrones de seguridad</strong> para evitar que le quiten la marca de agua con otra herramienta.
+        </p>
+
+        <p>
+          Y sé que tú —<em>¡sí, tú!</em>— dirás “no googleaste mejor”. Y yo te digo: ¿has probado buscar una buena herramienta de marca de agua? Es como una aguja en un pajar. Y SaferLayer la encontré porque la recomendó <strong>midudev</strong>. Así que decidí mezclar lo mejor de ambas, más un extra mío: <strong>aclarar zonas</strong>.
+        </p>
+
+        <blockquote class="pain-quote">
+          “Señor, ¿será que me puede enviar de nuevo la imagen de su documento? Es que en la impresión no sale su fecha de nacimiento.”
+        </blockquote>
+
+        <p>
+          Porque también es tedioso tener que regresar una y otra vez para bajarle a la marca de agua, y no hay forma de aclarar secciones específicas. Y te lo digo por experiencia propia: a veces la marca de agua tapa números que en la impresión no salen. Y seamos sinceros, estas cosas son para documentos legales o financieros, y siempre las terminan imprimiendo. Blah, blah, blah. Ya sabes cómo son. Yo personalmente no me siento cómodo dándole acceso a mi información personal a cualquiera. Y más con esto de la IA: cualquiera con esos datos te puede suplantar, sacar un préstamo con tu nombre, etc.
+        </p>
+
+        <p>
+          Sé que para la mayoría SaferLayer podría ser suficiente, y si lo es, qué bueno, úsala. Pero en mi caso, yo deseaba que tuviera una herramienta de aclaración solo para ciertas secciones. No la tenía. Así que hice la mía.
+        </p>
+
+        <p>
+          En mi app puedes marcar en batch varias imágenes de una vez. Además tiene un editor en vivo donde ves los cambios al instante y puedes ajustar el color de la marca de agua, el tamaño de las letras, aclarar secciones… Y siguiendo la filosofía de SaferLayer, todo es local y privado: solo se ejecuta en tu navegador. Nada sale de tu compu. Tu información es tuya. Puedes usar mi web, pero si no confías en un desconocido, puedes bajarte el código fuente y ejecutarlo en tu propia PC.
+        </p>
+
+        <p>
+          Pero para que no confíes a ciegas, también es de <strong>código abierto</strong>. Puedes auditarla, revisarla, mejorarla, hacerle lo que quieras.
+        </p>
+
+        <p>
+          Mi plan no es monetizar con esto. Solo la hice para solventar algo que las herramientas del mercado no ajustaban a lo que yo necesitaba. Y la publico por si alguien más tiene el mismo problema que yo. Y para los más quisquillosos, la dejé de código libre por si a alguien más le importa mucho su privacidad y quiere desplegarla por su cuenta.
+        </p>
+
+        <p>
+          Y si llegaste hasta aquí, gracias por leerme; sé que no es una herramienta que usas todos los días, pero cuando la necesitas quieres una buena. De verdad, solo quería desahogarme. Pocos llegan tan lejos en una landing page. Así que si probaste la app y te sirvió, ya valió la pena el texto. Y si no, igual gracias por la curiosidad. <code>:p</code>
+        </p>
+
+        <p class="sign-off">
+          Eso es todo. Sin suscripciones, sin tracking, sin vueltas. Fin del comunicado. <code>:p</code>
+        </p>
+      </div>
+    ) : (
+      <div class="story-body">
+        <p class="lead">
+          Yes, I know. Another watermark tool. Aren’t there enough of those already? Well, here is one more. Let me tell you why.
+        </p>
+
+        <aside class="fourth-wall">
+          <span class="fw-label">Spoiler</span>
+          <p>
+            I know what you’re thinking: <em>“someone else trying to sell me something”</em>. Relax, I’m not selling anything. To keep it short: <strong>try it first</strong>, and if you’re curious, I’ll keep talking below. <code>:p</code>
+          </p>
+        </aside>
+
+        <p>
+          I tried <strong>SaferLayer</strong>. Really nice, honestly. But I hit the usual wall: it’s not that customizable. Other live editors don’t have SaferLayer’s <strong>anti-removal security patterns</strong>. So I mixed the best of both, plus my own addition: <strong>selective zone lightening</strong>.
+        </p>
+
+        <p>
+          Because it’s tedious to go back and forth lowering the watermark opacity when it covers numbers that won’t show up when printed. And let’s be honest: these are for legal or financial documents, and they always get printed.
+        </p>
+
+        <p>
+          In <strong>KimaLux</strong> you can batch-process multiple images, edit live, and lighten only the sections you need. Everything stays 100% local in your browser. It’s also <strong>open source</strong>: you can audit it, improve it, or run it on your own PC.
+        </p>
+
+        <p class="sign-off">
+          My plan isn’t to monetize this. No subscriptions, no tracking, no nonsense. End of transmission. <code>:p</code>
+        </p>
+      </div>
+    )}
+
+    <div class="story-footer">
+      <p class="story-cta">
+        {isEs
+          ? 'Pruébala, audítala, úsala, compártila. Y si te sirvió, me alegra que te haya ayudado. Si no, pues ya sabes que hay otras opciones.'
+          : 'Try it, audit it, use it, share it. If it helped you, I’m glad. If not, you know there are other options.'}
+      </p>
+      <a href={appHref} class="btn btn-primary">
+        {isEs ? 'Ir al editor →' : 'Go to editor →'}
+      </a>
+    </div>
+  </article>
 </main>
 
 <style>
   .landing-shell {
+    position: relative;
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 56px;
+    padding: 24px 24px 96px;
+    background: var(--bg-app);
+    overflow-x: hidden;
+  }
+
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.08), transparent 55%),
+      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .landing-nav,
+  .landing-hero,
+  .landing-features,
+  .landing-story {
+    position: relative;
+    z-index: 1;
+  }
+
+  .landing-nav {
+    max-width: 960px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+  }
+
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text-primary);
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  .nav-mark {
     display: grid;
     place-items: center;
-    padding: 24px;
-    background: var(--bg-app);
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #6ee7b7;
   }
-  .landing-card {
-    max-width: 520px;
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .landing-hero {
+    max-width: 760px;
     width: 100%;
-    padding: 36px;
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
     text-align: center;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: 20px;
+    padding-top: 24px;
   }
+
   .landing-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-family: var(--font-mono);
     font-size: 0.75rem;
     color: #6ee7b7;
     background: rgba(16, 185, 129, 0.1);
     border: 1px solid rgba(16, 185, 129, 0.25);
-    padding: 4px 12px;
+    padding: 6px 14px;
     border-radius: 999px;
   }
-  .landing-card h1 {
-    font-size: 2rem;
+
+  .badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px #10b981;
+  }
+
+  .landing-hero h1 {
+    font-size: clamp(2rem, 4.5vw, 3.1rem);
     font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
   }
-  .landing-card p {
+
+  .hero-accent {
+    display: block;
+    color: #6ee7b7;
+    margin-top: 6px;
+  }
+
+  .hero-sub {
     color: var(--text-secondary);
+    font-size: 1.15rem;
     line-height: 1.5;
+    max-width: 540px;
   }
+
   .landing-actions {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 12px;
     margin-top: 8px;
+  }
+
+  .btn-lg {
+    padding: 12px 22px;
+    font-size: 0.95rem;
+  }
+
+  .landing-features {
+    max-width: 960px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+  }
+
+  .feature-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .feature-card:hover {
+    border-color: rgba(110, 231, 183, 0.35);
+    transform: translateY(-2px);
+  }
+
+  .feature-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: #6ee7b7;
+    letter-spacing: 0.06em;
+  }
+
+  .feature-card h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .feature-card p {
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  .landing-story {
+    max-width: 740px;
+    width: 100%;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .story-header {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .story-tag {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: #6ee7b7;
+    letter-spacing: 0.04em;
+  }
+
+  .story-body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    color: var(--text-secondary);
+    line-height: 1.75;
+    font-size: 1rem;
+  }
+
+  .story-body .lead {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .story-body strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  .story-body code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .fourth-wall {
+    background: rgba(16, 185, 129, 0.06);
+    border-left: 3px solid #10b981;
+    border-radius: 0 var(--radius-md, 8px) var(--radius-md, 8px) 0;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .fw-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6ee7b7;
+  }
+
+  .pain-quote {
+    margin: 4px 0;
+    padding: 16px 20px;
+    border-left: 3px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.03);
+    font-style: italic;
+    color: var(--text-primary);
+    border-radius: 0 8px 8px 0;
+  }
+
+  .sign-off {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--text-primary);
+  }
+
+  .story-footer {
+    margin-top: 8px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .story-cta {
+    color: var(--text-primary);
+    font-weight: 500;
+    max-width: 480px;
+    line-height: 1.5;
+  }
+
+  .reveal {
+    animation: fadeUp 0.55s ease both;
+  }
+  .delay-1 {
+    animation-delay: 0.1s;
+  }
+  .delay-2 {
+    animation-delay: 0.2s;
+  }
+
+  @keyframes fadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .landing-story {
+      padding: 24px 20px;
+    }
   }
 </style>
