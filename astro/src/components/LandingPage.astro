@@ -11,8 +11,6 @@ const isEs = String(t.lang) === 'es';
 ---
 
 <main class="landing-shell">
-  <div class="bg-grid" aria-hidden="true"></div>
-
   <header class="landing-nav">
     <a href={appHref} class="nav-brand">
       <span class="nav-mark" aria-hidden="true">
@@ -126,8 +124,12 @@ const isEs = String(t.lang) === 'es';
           Y sé que tú —<em>¡sí, tú!</em>— dirás “no googleaste mejor”. Y yo te digo: ¿has probado buscar una buena herramienta de marca de agua? Es como una aguja en un pajar. Y SaferLayer la encontré porque la recomendó <strong>midudev</strong>. Así que decidí mezclar lo mejor de ambas, más un extra mío: <strong>aclarar zonas</strong>.
         </p>
 
+        <p>
+          No sé si te ha pasado, pero a mí ya me han dicho:
+        </p>
+
         <blockquote class="pain-quote">
-          “Señor, ¿será que me puede enviar de nuevo la imagen de su documento? Es que en la impresión no sale su fecha de nacimiento.”
+          “Señor, ¿será que me puede enviar de nuevo la imagen de su documento? Es que en la impresión no sale su fecha de nacimiento por la marca de agua.”
         </blockquote>
 
         <p>
@@ -203,6 +205,14 @@ const isEs = String(t.lang) === 'es';
 </main>
 
 <style>
+  :global(html),
+  :global(body) {
+    height: auto !important;
+    min-height: 100%;
+    overflow-y: auto !important;
+    scroll-behavior: smooth;
+  }
+
   .landing-shell {
     position: relative;
     min-height: 100vh;
@@ -212,19 +222,6 @@ const isEs = String(t.lang) === 'es';
     gap: 56px;
     padding: 24px 24px 96px;
     background: var(--bg-app);
-    overflow-x: hidden;
-  }
-
-  .bg-grid {
-    position: fixed;
-    inset: 0;
-    background-image:
-      radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.08), transparent 55%),
-      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-    background-size: 100% 100%, 40px 40px, 40px 40px;
-    pointer-events: none;
-    z-index: 0;
   }
 
   .landing-nav,
@@ -232,7 +229,6 @@ const isEs = String(t.lang) === 'es';
   .landing-features,
   .landing-story {
     position: relative;
-    z-index: 1;
   }
 
   .landing-nav {
@@ -506,8 +502,45 @@ const isEs = String(t.lang) === 'es';
   }
 
   @media (max-width: 640px) {
+    .landing-shell {
+      gap: 36px;
+      padding: 16px 16px 64px;
+    }
+    .landing-hero {
+      padding-top: 12px;
+      gap: 16px;
+    }
+    .hero-sub {
+      font-size: 1rem;
+    }
+    .landing-actions {
+      width: 100%;
+      flex-direction: column;
+    }
+    .landing-actions .btn {
+      width: 100%;
+      justify-content: center;
+    }
+    .landing-features {
+      grid-template-columns: 1fr;
+    }
+    .feature-card {
+      padding: 20px;
+    }
     .landing-story {
-      padding: 24px 20px;
+      padding: 22px 18px;
+    }
+    .story-body {
+      font-size: 0.95rem;
+      line-height: 1.68;
+    }
+    .story-footer {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .story-footer .btn {
+      width: 100%;
+      justify-content: center;
     }
   }
 </style>

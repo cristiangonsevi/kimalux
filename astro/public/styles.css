@@ -24,7 +24,8 @@
   padding: 0;
 }
 
-html, body {
+html,
+body {
   min-height: 100%;
   background-color: var(--bg-app);
   color: var(--text-primary);
@@ -778,29 +779,37 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* Responsive (Desktop) */
 @media (min-width: 901px) {
-  html, body {
+
+  html,
+  body {
     overflow: hidden;
   }
+
   .app-shell {
     height: 100vh;
   }
+
   .topbar {
     height: 60px;
     padding: 0 20px;
     gap: 16px;
     flex-wrap: nowrap;
   }
+
   .workspace {
     flex-direction: row;
   }
+
   .privacy-pill {
     display: inline-flex;
   }
+
   .controls-panel {
     width: 340px;
     border-top: none;
     border-left: 1px solid var(--border);
   }
+
   .stage-area {
     min-height: 0;
     padding: 24px;
@@ -906,6 +915,11 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .tour-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.topbar-actions {
   display: flex;
   gap: 8px;
 }
