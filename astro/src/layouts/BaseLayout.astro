@@ -7,7 +7,53 @@ interface Props {
 }
 
 const { title, description, lang, alternatePath } = Astro.props;
-const altLang = lang === 'en' ? 'es' : 'en';
+const isEs = lang === 'es';
+
+const currentPath = Astro.url.pathname;
+const enPath = lang === 'en' ? currentPath : alternatePath;
+const esPath = lang === 'es' ? currentPath : alternatePath;
+
+const canonicalUrl = Astro.site ? new URL(currentPath, Astro.site).toString() : currentPath;
+const enUrl = Astro.site ? new URL(enPath, Astro.site).toString() : enPath;
+const esUrl = Astro.site ? new URL(esPath, Astro.site).toString() : esPath;
+
+const ogLocale = isEs ? 'es_ES' : 'en_US';
+const ogAltLocale = isEs ? 'en_US' : 'es_ES';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'KimaLux',
+  url: canonicalUrl,
+  inLanguage: lang,
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'All',
+  browserRequirements: 'Requires JavaScript and HTML5 Canvas',
+  isAccessibleForFree: true,
+  description,
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  featureList: isEs
+    ? [
+        'Procesamiento 100% local en el navegador sin subir archivos',
+        'Marcas de agua con patrones y ondas anti-borrado',
+        'Aclarado selectivo de zonas para documentos impresos',
+        'Procesamiento por lotes (batch) con descarga en ZIP',
+        'Eliminación automática de metadatos EXIF y GPS',
+        'Código abierto y auditable',
+      ]
+    : [
+        '100% client-side browser processing with zero server uploads',
+        'Anti-removal watermark waves and security patterns',
+        'Selective zone lightening for printed IDs and documents',
+        'Batch watermarking with ZIP export',
+        'Automatic EXIF and GPS metadata removal',
+        'Free and open source',
+      ],
+};
 ---
 
 <!DOCTYPE html>
@@ -17,7 +63,32 @@ const altLang = lang === 'en' ? 'es' : 'en';
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="alternate" hreflang={altLang} href={alternatePath} />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0f172a" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="es" href={esUrl} />
+    <link rel="alternate" hreflang="x-default" href={enUrl} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KimaLux" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:locale:alternate" content={ogAltLocale} />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- Structured Data (WebApplication) -->
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

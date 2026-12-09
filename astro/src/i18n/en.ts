@@ -1,10 +1,10 @@
 export const en = {
   lang: 'en',
   seo: {
-    landingTitle: 'KimaLux — Private Watermark Studio',
-    landingDesc: 'Protect your documents and images with anti-removal watermarks 100% locally in your browser.',
-    appTitle: 'KimaLux — Watermark Editor',
-    appDesc: 'Add customizable watermarks, grayscale, zoom and strip EXIF metadata locally.',
+    landingTitle: 'KimaLux — Private In-Browser ID & Document Watermark Tool',
+    landingDesc: 'Add anti-removal watermarks to IDs, passports, and documents 100% locally in your browser. No uploads, batch edit, lighten printed zones, strip EXIF. Open source.',
+    appTitle: 'KimaLux Editor — Watermark IDs & Images Locally (No Uploads)',
+    appDesc: 'Free client-side watermark editor. Protect ID cards and photos with anti-removal waves, selective zone lightening, batch ZIP export, and automatic EXIF removal.',
   },
   landing: {
     badge: '100% Local · Open Source · Zero Uploads',

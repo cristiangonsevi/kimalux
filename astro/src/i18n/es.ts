@@ -3,10 +3,10 @@ import type { Translations } from './en';
 export const es: Translations = {
   lang: 'es',
   seo: {
-    landingTitle: 'KimaLux — Estudio de Marca de Agua Privado',
-    landingDesc: 'Protege tus documentos e imágenes con marcas de agua anti-borrado 100% en tu navegador.',
-    appTitle: 'KimaLux — Editor de Marca de Agua',
-    appDesc: 'Agrega marcas de agua personalizables, blanco y negro, zoom y elimina metadatos EXIF localmente.',
+    landingTitle: 'KimaLux — Marca de Agua Privada para DNI, INE y Documentos',
+    landingDesc: 'Pon marca de agua anti-borrado a tu DNI, INE, pasaporte o fotos 100% en tu navegador, sin subir archivos. Edición en vivo, por lotes, aclarar zonas y sin EXIF.',
+    appTitle: 'Editor KimaLux — Poner Marca de Agua Local Sin Subir Archivos',
+    appDesc: 'Herramienta gratuita y open source para poner marcas de agua en tu navegador. Ondas anti-borrado, aclarar zonas al imprimir, proceso por lotes y limpieza EXIF.',
   },
   landing: {
     badge: '100% Local · Código Abierto · Sin Servidores',
