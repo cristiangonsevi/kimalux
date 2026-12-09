@@ -8,6 +8,7 @@ interface Props {
 
 const { title, description, lang, alternatePath } = Astro.props;
 const isEs = lang === 'es';
+const buildVersion = Date.now();
 
 const currentPath = Astro.url.pathname;
 const enPath = lang === 'en' ? currentPath : alternatePath;
@@ -106,7 +107,7 @@ const jsonLd = {
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href={`/styles.css?v=${buildVersion}`} />
   </head>
   <body>
     <slot />

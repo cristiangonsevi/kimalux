@@ -8,6 +8,7 @@ interface Props {
 
 const { t, homeHref } = Astro.props;
 const s = t.app.sections;
+const buildVersion = Date.now();
 ---
 
 <div class="app-shell">
@@ -247,4 +248,4 @@ const s = t.app.sections;
   </div>
 </div>
 
-<script is:inline src="/app.js"></script>
+<script is:inline src={`/app.js?v=${buildVersion}`}></script>
