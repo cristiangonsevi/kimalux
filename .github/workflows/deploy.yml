@@ -23,8 +23,6 @@ jobs:
 
       - name: Build Astro site
         uses: withastro/action@v3
-        with:
-          path: ./astro
 
   deploy:
     needs: build
