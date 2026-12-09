@@ -161,7 +161,7 @@
     return c;
   }
 
-  // Generate sample ID-style document
+  // Generate sample El Salvador DUI-style document
   sampleBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const offscreen = document.createElement('canvas');
@@ -169,48 +169,153 @@
     offscreen.height = 640;
     const octx = offscreen.getContext('2d');
 
+    // Background gradient (soft blue/cream security card look)
     const grad = octx.createLinearGradient(0, 0, 1000, 640);
-    grad.addColorStop(0, '#f3f4f6');
-    grad.addColorStop(1, '#e5e7eb');
+    grad.addColorStop(0, '#dbeafe');
+    grad.addColorStop(0.45, '#fef3c7');
+    grad.addColorStop(1, '#dbeafe');
     octx.fillStyle = grad;
     octx.fillRect(0, 0, 1000, 640);
 
-    octx.fillStyle = '#1e3a8a';
-    octx.fillRect(0, 0, 1000, 96);
-    octx.fillStyle = '#ffffff';
-    octx.font = 'bold 28px Outfit, sans-serif';
-    octx.fillText('DOCUMENTO DE IDENTIDAD · EJEMPLO', 44, 58);
+    // Subtle guilloche wave lines
+    octx.strokeStyle = 'rgba(30, 64, 175, 0.08)';
+    octx.lineWidth = 1.5;
+    for (let i = -40; i < 680; i += 18) {
+      octx.beginPath();
+      for (let x = 0; x <= 1000; x += 25) {
+        const y = i + Math.sin(x * 0.015 + i * 0.05) * 14;
+        if (x === 0) octx.moveTo(x, y);
+        else octx.lineTo(x, y);
+      }
+      octx.stroke();
+    }
 
+    // Emblem placeholder (top-left)
+    octx.fillStyle = '#1e3a8a';
+    octx.beginPath();
+    octx.arc(82, 72, 34, 0, Math.PI * 2);
+    octx.fill();
+    octx.fillStyle = '#fbbf24';
+    octx.beginPath();
+    octx.arc(82, 72, 22, 0, Math.PI * 2);
+    octx.fill();
+    octx.fillStyle = '#1e3a8a';
+    octx.beginPath();
+    octx.moveTo(82, 56);
+    octx.lineTo(96, 82);
+    octx.lineTo(68, 82);
+    octx.closePath();
+    octx.fill();
+
+    // El Salvador flag (top-left next to emblem)
+    octx.fillStyle = '#0f47af';
+    octx.fillRect(150, 46, 86, 17);
+    octx.fillStyle = '#ffffff';
+    octx.fillRect(150, 63, 86, 17);
+    octx.fillStyle = '#0f47af';
+    octx.fillRect(150, 80, 86, 17);
+    octx.fillStyle = '#fbbf24';
+    octx.beginPath();
+    octx.arc(193, 71.5, 5, 0, Math.PI * 2);
+    octx.fill();
+
+    // Header text
+    octx.fillStyle = '#0f172a';
+    octx.font = 'bold 24px Outfit, sans-serif';
+    octx.fillText('REPÚBLICA DE EL SALVADOR', 252, 68);
+    octx.fillStyle = '#1e293b';
+    octx.font = '600 20px Outfit, sans-serif';
+    octx.fillText('Documento Único de Identidad / ID', 252, 96);
+
+    // Main photo box (left)
     octx.fillStyle = '#cbd5e1';
-    octx.fillRect(50, 145, 230, 290);
+    octx.fillRect(42, 138, 225, 295);
+    octx.strokeStyle = 'rgba(15, 23, 42, 0.15)';
+    octx.lineWidth = 2;
+    octx.strokeRect(42, 138, 225, 295);
     octx.fillStyle = '#64748b';
     octx.beginPath();
-    octx.arc(165, 250, 52, 0, Math.PI * 2);
+    octx.arc(154.5, 248, 52, 0, Math.PI * 2);
     octx.fill();
     octx.beginPath();
-    octx.arc(165, 395, 85, Math.PI, 0);
+    octx.arc(154.5, 398, 86, Math.PI, 0);
     octx.fill();
 
-    const lines = [
-      ['NOMBRE', 'ALEJANDRA MARTÍNEZ LÓPEZ'],
-      ['FOLIO', 'SL-2026-88412-MX'],
-      ['VIGENCIA', '2026 — 2036'],
-      ['ESTADO', 'DOCUMENTO DE PRUEBA LOCAL'],
-    ];
-    let y = 175;
-    lines.forEach(([label, val]) => {
-      octx.fillStyle = '#64748b';
-      octx.font = '600 15px IBM Plex Mono, monospace';
-      octx.fillText(label, 330, y);
+    // Ghost photo (top-right)
+    octx.save();
+    octx.globalAlpha = 0.35;
+    octx.fillStyle = '#94a3b8';
+    octx.beginPath();
+    octx.arc(900, 88, 42, 0, Math.PI * 2);
+    octx.fill();
+    octx.fillStyle = '#475569';
+    octx.beginPath();
+    octx.arc(900, 78, 16, 0, Math.PI * 2);
+    octx.fill();
+    octx.beginPath();
+    octx.arc(900, 120, 26, Math.PI, 0);
+    octx.fill();
+    octx.restore();
+
+    // Vertical document code (right edge)
+    octx.save();
+    octx.translate(955, 210);
+    octx.rotate(Math.PI / 2);
+    octx.fillStyle = '#1e293b';
+    octx.font = '600 20px IBM Plex Mono, monospace';
+    octx.fillText('C00123456', 0, 0);
+    octx.restore();
+
+    // Helper for DUI fields
+    const drawField = (label, value, x, y, valSize = 20) => {
+      octx.fillStyle = '#475569';
+      octx.font = '500 13px Outfit, sans-serif';
+      octx.fillText(label, x, y);
       octx.fillStyle = '#0f172a';
-      octx.font = '600 24px Outfit, sans-serif';
-      octx.fillText(val, 330, y + 32);
-      y += 88;
-    });
+      octx.font = `bold ${valSize}px Outfit, sans-serif`;
+      octx.fillText(value, x, y + 23);
+    };
+
+    drawField('Apellidos / Surname', 'MARTÍNEZ LÓPEZ', 300, 145, 21);
+    drawField('Nombre / Given Names', 'CARLOS EDUARDO', 300, 205, 21);
+    drawField('Conocido por / Known by', '-', 300, 260, 18);
+
+    drawField('Género / Gender', 'M', 300, 315, 19);
+    drawField('Salvadoreño por / Salvadorean by', 'NACIMIENTO', 445, 315, 19);
+
+    drawField('Lugar y Fecha de Nacimiento / Place and Date of Birth', 'SAN SALVADOR, SAN SALVADOR 15/05/1995', 300, 375, 19);
+    drawField('Lugar y Fecha de Expedición / Place and Date of Issuance', 'SAN SALVADOR, SAN SALVADOR 10/03/2023', 300, 435, 19);
+    drawField('Fecha de Expiración / Date of Expiration', '10/03/2031', 300, 495, 20);
+
+    // Bottom-left DUI number
+    octx.fillStyle = '#334155';
+    octx.font = '500 14px Outfit, sans-serif';
+    octx.fillText('Número Único de Identidad /', 42, 470);
+    octx.fillText('Unique ID number', 42, 487);
+    octx.fillStyle = '#0f172a';
+    octx.font = 'bold 34px IBM Plex Mono, monospace';
+    octx.fillText('04829103-7', 42, 530);
+
+    // Bottom-center signature & RNPN
+    octx.strokeStyle = '#1e293b';
+    octx.lineWidth = 2;
+    octx.beginPath();
+    octx.moveTo(310, 565);
+    octx.bezierCurveTo(335, 535, 365, 580, 405, 548);
+    octx.bezierCurveTo(425, 532, 445, 568, 470, 552);
+    octx.stroke();
+
+    octx.fillStyle = '#475569';
+    octx.font = '500 13px Outfit, sans-serif';
+    octx.fillText("Firma o Huella del Titular /", 300, 588);
+    octx.fillText("Holder's Signature", 300, 604);
+
+    octx.fillText('Registro Nacional de', 540, 588);
+    octx.fillText('las Personas Naturales', 540, 604);
 
     const img = new Image();
     img.onload = () => {
-      batchItems = [{ name: 'ejemplo-documento', img, previewCanvas: createPreviewBase(img) }];
+      batchItems = [{ name: 'ejemplo-dui-sv', img, previewCanvas: createPreviewBase(img) }];
       activeIndex = 0;
       brushStrokes = [];
       updateClearBrushVisibility();
