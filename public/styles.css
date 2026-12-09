@@ -922,4 +922,15 @@ input[type="range"]::-webkit-slider-thumb {
 .topbar-actions {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .github-label {
+    display: none;
+  }
+  .topbar-actions {
+    gap: 6px;
+  }
 }
