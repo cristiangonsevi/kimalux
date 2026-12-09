@@ -16,6 +16,10 @@ const esPath = lang === 'es' ? currentPath : alternatePath;
 const canonicalUrl = Astro.site ? new URL(currentPath, Astro.site).toString() : currentPath;
 const enUrl = Astro.site ? new URL(enPath, Astro.site).toString() : enPath;
 const esUrl = Astro.site ? new URL(esPath, Astro.site).toString() : esPath;
+const ogImageUrl = Astro.site ? new URL('/og-image.jpg', Astro.site).toString() : '/og-image.jpg';
+const ogImageAlt = isEs
+  ? 'KimaLux — Herramienta de marca de agua privada 100% en tu navegador'
+  : 'KimaLux — Private in-browser watermark tool with zero uploads';
 
 const ogLocale = isEs ? 'es_ES' : 'en_US';
 const ogAltLocale = isEs ? 'en_US' : 'es_ES';
@@ -79,13 +83,19 @@ const jsonLd = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1344" />
+    <meta property="og:image:height" content="756" />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta property="og:locale" content={ogLocale} />
     <meta property="og:locale:alternate" content={ogAltLocale} />
 
     <!-- Twitter / X -->
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <!-- Structured Data (WebApplication) -->
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
